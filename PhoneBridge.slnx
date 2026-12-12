@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="PhoneBridge.Core/PhoneBridge.Core.csproj" />
+  <Project Path="PhoneBridge.Desktop/PhoneBridge.Desktop.csproj" />
+  <Project Path="PhoneBridge.MCPServer/PhoneBridge.MCPServer.csproj" />
+</Solution>
