@@ -41,7 +41,7 @@ public partial class PairWindow : Window
                 bitmap.Freeze();
                 QrImage.Source = bitmap;
             }
-            QrStatusText.Text = "Scan QR code with phone camera to pair";
+            QrStatusText.Text = "Waiting for phone to pair...";
         }
         catch (Exception ex)
         {

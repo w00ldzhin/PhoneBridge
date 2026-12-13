@@ -170,7 +170,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Status = "Paired and connected successfully!";
         });
 
-        await _qrServer.StartAsync().ConfigureAwait(false);
+        await _qrServer.StartAsync(_cts.Token).ConfigureAwait(false);
 
         var pairWindow = new PairWindow(_qrServer, _cts.Token)
         {
