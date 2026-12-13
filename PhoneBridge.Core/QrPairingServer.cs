@@ -44,6 +44,8 @@ public sealed class QrPairingServer : IDisposable
     private void GenerateQrCode()
     {
         var localIp = GetLocalIpAddress();
+        
+        // URL format for phone camera to scan and open in browser
         var pairUrl = $"http://{localIp}:{_httpPort}/pair?token={_pairingToken}";
         
         System.Diagnostics.Debug.WriteLine($"[QrPairingServer] Generated QR URL: {pairUrl}");
