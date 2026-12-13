@@ -46,15 +46,18 @@ public sealed class QrPairingServer : IDisposable
         var localIp = GetLocalIpAddress();
         var pairUrl = $"http://{localIp}:{_httpPort}/pair?token={_pairingToken}";
         
+        System.Diagnostics.Debug.WriteLine($"[QrPairingServer] Generated QR URL: {pairUrl}");
+        System.Diagnostics.Debug.WriteLine($"[QrPairingServer] Local IP: {localIp}");
+        
         var writer = new BarcodeWriterPixelData
         {
             Format = BarcodeFormat.QR_CODE,
             Options = new QrCodeEncodingOptions
             {
-                Width = 300,
-                Height = 300,
-                Margin = 2,
-                ErrorCorrection = ZXing.QrCode.Internal.ErrorCorrectionLevel.M
+                Width = 400,
+                Height = 400,
+                Margin = 4,
+                ErrorCorrection = ZXing.QrCode.Internal.ErrorCorrectionLevel.H
             }
         };
 
@@ -97,6 +100,38 @@ public sealed class QrPairingServer : IDisposable
         }
         catch { }
         return "127.0.0.1";
+    }
+
+    public async Task<bool> PairWithCodeAsync(
+        string ipAddress,
+        int port,
+        string pairingCode,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ipAddress);
+        ArgumentNullException.ThrowIfNull(pairingCode);
+        
+        if (pairingCode.Length != 6 || !pairingCode.All(char.IsDigit))
+        {
+            throw new PhoneBridgeException("Pairing code must be a 6-digit number.");
+        }
+
+        var runner = new AdbProcessRunner();
+        var result = await runner.RunAsync(
+            ["pair", $"{ipAddress}:{port}", pairingCode],
+            cancellationToken).ConfigureAwait(false);
+
+        if (result.IsSuccess && result.StdOut.Contains("paired", StringComparison.OrdinalIgnoreCase))
+        {
+            // After pairing, try to connect
+            var connectResult = await runner.RunAsync(
+                ["connect", $"{ipAddress}:{port}"],
+                cancellationToken).ConfigureAwait(false);
+            
+            return connectResult.IsSuccess && connectResult.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     public async Task StartAsync()
