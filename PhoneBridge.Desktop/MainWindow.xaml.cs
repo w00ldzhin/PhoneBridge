@@ -14,7 +14,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await ViewModel.InitializeAsync().ConfigureAwait(false);
+        
+        var controller = new AdbDeviceController(new AdbProcessRunner());
+        var vm = new MainViewModel(controller);
+        DataContext = vm;
+        
+        Loaded += async (_, _) => await vm.InitializeAsync().ConfigureAwait(false);
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)

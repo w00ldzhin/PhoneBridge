@@ -20,6 +20,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _status = "Ready";
     private bool _isPreviewRunning;
 
+    public MainViewModel() : this(new AdbDeviceController(new AdbProcessRunner()))
+    {
+    }
+
     public MainViewModel(IDeviceController controller)
     {
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
