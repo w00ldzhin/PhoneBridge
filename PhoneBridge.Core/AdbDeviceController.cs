@@ -208,4 +208,227 @@ public sealed class AdbDeviceController : IDeviceController
             "keyevent",
             keyEvent).ConfigureAwait(false);
     }
+
+    public async Task SendTextUnicodeAsync(
+        string? serial,
+        string text,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        // Use input text with Unicode string - no escaping needed for input text with Unicode
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        var result = await _runner.RunAsync(
+            ["-s", targetSerial, "shell", "input", "text", text],
+            cancellationToken).ConfigureAwait(false);
+        
+        EnsureSuccess(result, "input text unicode");
+    }
+
+    public async Task<DeviceInfo> GetDeviceInfoAsync(
+        string? serial,
+        CancellationToken cancellationToken = default)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        
+        var props = new Dictionary<string, string>();
+        var propNames = new[] { "ro.product.model", "ro.product.brand", "ro.product.manufacturer", 
+            "ro.build.version.release", "ro.build.version.sdk", "ro.product.device" };
+        
+        foreach (var prop in propNames)
+        {
+            try
+            {
+                var result = await _runner.RunAsync(
+                    ["-s", targetSerial, "shell", "getprop", prop],
+                    cancellationToken).ConfigureAwait(false);
+                if (result.IsSuccess)
+                {
+                    props[prop] = result.StdOut.Trim();
+                }
+            }
+            catch { }
+        }
+
+        // Get screen resolution
+        string resolution = "Unknown";
+        try
+        {
+            var wmResult = await _runner.RunAsync(
+                ["-s", targetSerial, "shell", "wm", "size"],
+                cancellationToken).ConfigureAwait(false);
+            if (wmResult.IsSuccess)
+            {
+                resolution = wmResult.StdOut.Replace("Physical size:", "").Trim();
+            }
+        }
+        catch { }
+
+        // Get battery level
+        string battery = "Unknown";
+        try
+        {
+            var batResult = await _runner.RunAsync(
+                ["-s", targetSerial, "shell", "dumpsys", "battery"],
+                cancellationToken).ConfigureAwait(false);
+            if (batResult.IsSuccess)
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(batResult.StdOut, @"level:\s*(\d+)");
+                if (match.Success)
+                {
+                    battery = $"{match.Groups[1].Value}%";
+                }
+            }
+        }
+        catch { }
+
+        // Get IP address
+        string ip = "Unknown";
+        try
+        {
+            var ipResult = await _runner.RunAsync(
+                ["-s", targetSerial, "shell", "ip", "route"],
+                cancellationToken).ConfigureAwait(false);
+            if (ipResult.IsSuccess)
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(ipResult.StdOut, @"src\s+(\d+\.\d+\.\d+\.\d+)");
+                if (match.Success)
+                {
+                    ip = match.Groups[1].Value;
+                }
+            }
+        }
+        catch { }
+
+        return new DeviceInfo(
+            Serial: targetSerial,
+            Model: props.GetValueOrDefault("ro.product.model", "Unknown"),
+            Brand: props.GetValueOrDefault("ro.product.brand", "Unknown"),
+            Manufacturer: props.GetValueOrDefault("ro.product.manufacturer", "Unknown"),
+            AndroidVersion: props.GetValueOrDefault("ro.build.version.release", "Unknown"),
+            SdkVersion: props.GetValueOrDefault("ro.build.version.sdk", "Unknown"),
+            ScreenResolution: resolution,
+            BatteryLevel: battery,
+            IpAddress: ip);
+    }
+
+    public async Task<IReadOnlyList<WifiDevice>> ScanWifiDevicesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var devices = new List<WifiDevice>();
+        
+        // Get local IP to determine subnet
+        var localIp = GetLocalIpAddress();
+        if (string.IsNullOrEmpty(localIp))
+        {
+            return devices;
+        }
+
+        var parts = localIp.Split('.');
+        if (parts.Length != 4)
+        {
+            return devices;
+        }
+
+        var baseIp = $"{parts[0]}.{parts[1]}.{parts[2]}";
+        var runner = new AdbProcessRunner();
+
+        // Scan common hotspot IPs first
+        var priorityIps = new[]
+        {
+            "192.168.43.1",    // Android default hotspot
+            "192.168.1.1",
+            "192.168.0.1",
+            "10.0.0.1",
+            "172.20.10.1"      // iOS hotspot
+        };
+
+        foreach (var ip in priorityIps)
+        {
+            if (cancellationToken.IsCancellationRequested) break;
+            
+            try
+            {
+                var result = await runner.RunAsync(["connect", $"{ip}:5555"], cancellationToken).ConfigureAwait(false);
+                if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Get device info
+                    var deviceInfo = await GetDeviceInfoAsync(ip, cancellationToken).ConfigureAwait(false);
+                    devices.Add(new WifiDevice(ip, 5555, deviceInfo.Model, deviceInfo.Serial, true));
+                    
+                    // Disconnect to continue scanning
+                    await runner.RunAsync(["disconnect", ip], CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+            catch { }
+        }
+
+        // Scan subnet
+        var tasks = new List<Task>();
+        var semaphore = new SemaphoreSlim(20); // Limit concurrent connections
+
+        for (int i = 1; i < 255; i++)
+        {
+            if (cancellationToken.IsCancellationRequested) break;
+            
+            var testIp = $"{baseIp}.{i}";
+            if (testIp == localIp) continue;
+
+            tasks.Add(Task.Run(async () =>
+            {
+                await semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var result = await runner.RunAsync(["connect", $"{testIp}:5555"], cancellationToken).ConfigureAwait(false);
+                    if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                    {
+                        try
+                        {
+                            var deviceInfo = await GetDeviceInfoAsync(testIp, cancellationToken).ConfigureAwait(false);
+                            lock (devices)
+                            {
+                                devices.Add(new WifiDevice(testIp, 5555, deviceInfo.Model, deviceInfo.Serial, true));
+                            }
+                        }
+                        catch
+                        {
+                            lock (devices)
+                            {
+                                devices.Add(new WifiDevice(testIp, 5555, null, null, true));
+                            }
+                        }
+                        finally
+                        {
+                            await runner.RunAsync(["disconnect", testIp], CancellationToken.None).ConfigureAwait(false);
+                        }
+                    }
+                }
+                catch { }
+                finally
+                {
+                    semaphore.Release();
+                }
+            }));
+        }
+
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+        return devices;
+    }
+
+    private static string? GetLocalIpAddress()
+    {
+        try
+        {
+            var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
+            foreach (var ip in host.AddressList)
+            {
+                if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                {
+                    return ip.ToString();
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
 }

@@ -41,6 +41,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => SelectedDevice is not null);
         ConnectWifiCommand = new AsyncRelayCommand(ConnectWifiAsync);
         AutoConnectWifiCommand = new AsyncRelayCommand(AutoConnectWifiAsync);
+        ScanWifiCommand = new AsyncRelayCommand(ScanWifiAsync);
+        SendTextUnicodeCommand = new AsyncRelayCommand(SendTextUnicodeAsync, () => SelectedDevice is not null);
+        ShowDeviceInfoCommand = new AsyncRelayCommand(ShowDeviceInfoAsync, () => SelectedDevice is not null);
         CopyMcpConfigCommand = new RelayCommand(CopyMcpConfig);
 
         PropertyChanged += (_, e) =>
@@ -49,6 +52,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
+                SendTextUnicodeCommand.NotifyCanExecuteChanged();
+                ShowDeviceInfoCommand.NotifyCanExecuteChanged();
             }
         };
     }
@@ -95,6 +100,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand DisconnectCommand { get; }
     public ICommand ConnectWifiCommand { get; }
     public ICommand AutoConnectWifiCommand { get; }
+    public ICommand ScanWifiCommand { get; }
+    public ICommand SendTextUnicodeCommand { get; }
+    public ICommand ShowDeviceInfoCommand { get; }
     public ICommand CopyMcpConfigCommand { get; }
 
     public async Task InitializeAsync()
@@ -391,6 +399,179 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception ex)
         {
             Status = $"Copy failed: {ex.Message}";
+        }
+    }
+
+    private async Task SendTextUnicodeAsync()
+    {
+        if (SelectedDevice is null) return;
+
+        var dialog = new System.Windows.Window
+        {
+            Title = "Send Text (Unicode)",
+            Width = 400,
+            Height = 200,
+            WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+            Owner = System.Windows.Application.Current.MainWindow,
+            ResizeMode = System.Windows.ResizeMode.NoResize,
+            Content = new System.Windows.Controls.StackPanel
+            {
+                Margin = new System.Windows.Thickness(15),
+                Children =
+                {
+                    new System.Windows.Controls.TextBlock { Text = "Enter text to send (supports Unicode/Russian/Emoji):", Margin = new System.Windows.Thickness(0,0,0,5) },
+                    new System.Windows.Controls.TextBox { Name = "TextBox", AcceptsReturn = true, TextWrapping = System.Windows.TextWrapping.Wrap, Height = 80, Margin = new System.Windows.Thickness(0,0,0,10), VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto },
+                    new System.Windows.Controls.Button
+                    {
+                        Content = "Send",
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                        Padding = new System.Windows.Thickness(20, 5, 20, 5)
+                    }
+                }
+            }
+        };
+
+        var button = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.Button>().First();
+        var textBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First();
+
+        button.Click += async (_, _) =>
+        {
+            var text = textBox.Text;
+            if (string.IsNullOrEmpty(text)) return;
+
+            dialog.IsEnabled = false;
+            button.Content = "Sending...";
+
+            try
+            {
+                await _controller.SendTextUnicodeAsync(SelectedDevice!.Serial, text, _cts.Token).ConfigureAwait(false);
+                Status = "Text sent (Unicode)";
+                dialog.Close();
+            }
+            catch (Exception ex)
+            {
+                Status = $"Send failed: {ex.Message}";
+            }
+            finally
+            {
+                dialog.IsEnabled = true;
+                button.Content = "Send";
+            }
+        };
+
+        dialog.ShowDialog();
+    }
+
+    private async Task ShowDeviceInfoAsync()
+    {
+        if (SelectedDevice is null) return;
+
+        try
+        {
+            Status = "Getting device info...";
+            var info = await _controller.GetDeviceInfoAsync(SelectedDevice.Serial, _cts.Token).ConfigureAwait(false);
+            
+            var dialog = new System.Windows.Window
+            {
+                Title = "Device Info",
+                Width = 450,
+                Height = 500,
+                WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+                Owner = System.Windows.Application.Current.MainWindow,
+                ResizeMode = System.Windows.ResizeMode.NoResize,
+                Content = new System.Windows.Controls.ScrollViewer
+                {
+                    Content = new System.Windows.Controls.StackPanel
+                    {
+                        Margin = new System.Windows.Thickness(15),
+                        Children =
+                        {
+                            CreateInfoRow("Model", info.Model),
+                            CreateInfoRow("Brand", info.Brand),
+                            CreateInfoRow("Manufacturer", info.Manufacturer),
+                            CreateInfoRow("Android Version", info.AndroidVersion),
+                            CreateInfoRow("SDK Version", info.SdkVersion),
+                            CreateInfoRow("Screen Resolution", info.ScreenResolution),
+                            CreateInfoRow("Battery", info.BatteryLevel),
+                            CreateInfoRow("IP Address", info.IpAddress),
+                            CreateInfoRow("Serial", info.Serial)
+                        }
+                    }
+                }
+            };
+            dialog.ShowDialog();
+            Status = "Device info retrieved";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Device info failed: {ex.Message}";
+        }
+    }
+
+    private static System.Windows.Controls.Grid CreateInfoRow(string label, string value)
+    {
+        var grid = new System.Windows.Controls.Grid
+        {
+            Margin = new System.Windows.Thickness(0, 5, 0, 5)
+        };
+        grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new System.Windows.GridLength(120) });
+        grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new System.Windows.GridLength(1, System.Windows.GridUnitType.Star) });
+        
+        var labelBlock = new System.Windows.Controls.TextBlock { Text = label + ":", FontWeight = System.Windows.FontWeights.Bold, VerticalAlignment = System.Windows.VerticalAlignment.Center };
+        var valueBlock = new System.Windows.Controls.TextBlock { Text = value, VerticalAlignment = System.Windows.VerticalAlignment.Center, TextWrapping = System.Windows.TextWrapping.Wrap };
+        
+        System.Windows.Controls.Grid.SetColumn(labelBlock, 0);
+        System.Windows.Controls.Grid.SetColumn(valueBlock, 1);
+        
+        grid.Children.Add(labelBlock);
+        grid.Children.Add(valueBlock);
+        return grid;
+    }
+
+    private async Task ScanWifiAsync()
+    {
+        try
+        {
+            Status = "Scanning Wi-Fi network for devices...";
+            var devices = await _controller.ScanWifiDevicesAsync(_cts.Token).ConfigureAwait(false);
+            
+            if (devices.Count == 0)
+            {
+                Status = "No Wi-Fi devices found on port 5555";
+                return;
+            }
+
+            // Show simple dialog with list of devices
+            var deviceList = string.Join("\n", devices.Select(d => $"{d.DisplayName} - {(d.IsAuthorized ? "Authorized" : "Unauthorized")}"));
+            
+            var dialog = new System.Windows.Window
+            {
+                Title = "Wi-Fi Devices Found",
+                Width = 500,
+                Height = 400,
+                WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+                Owner = System.Windows.Application.Current.MainWindow,
+                ResizeMode = System.Windows.ResizeMode.NoResize,
+                Content = new System.Windows.Controls.TextBox
+                {
+                    Text = deviceList,
+                    IsReadOnly = true,
+                    VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    Margin = new System.Windows.Thickness(10),
+                    FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                    FontSize = 12
+                }
+            };
+
+            dialog.ShowDialog();
+            
+            // If user wants to connect, they can use Connect Wi-Fi button with the IP
+            Status = $"Found {devices.Count} Wi-Fi device(s). Use 'Connect Wi-Fi' to connect.";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Wi-Fi scan failed: {ex.Message}";
         }
     }
 

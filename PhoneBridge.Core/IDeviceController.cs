@@ -36,4 +36,16 @@ public interface IDeviceController
         string? serial,
         string keyEvent,
         CancellationToken cancellationToken = default);
+
+    Task SendTextUnicodeAsync(
+        string? serial,
+        string text,
+        CancellationToken cancellationToken = default);
+
+    Task<DeviceInfo> GetDeviceInfoAsync(
+        string? serial,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<WifiDevice>> ScanWifiDevicesAsync(
+        CancellationToken cancellationToken = default);
 }

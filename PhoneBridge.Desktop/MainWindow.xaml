@@ -23,7 +23,7 @@
                 <ComboBox Width="300" Margin="5"
                           ItemsSource="{Binding Devices}"
                           SelectedItem="{Binding SelectedDevice}"
-                          DisplayMemberPath="Serial"
+                          DisplayMemberPath="DisplayName"
                           IsEnabled="{Binding IsPreviewRunning, Converter={StaticResource InverseBoolConverter}}"/>
                 <Button Content="Refresh" Margin="5" Padding="10,2"
                         Command="{Binding RefreshCommand}"/>
@@ -35,6 +35,12 @@
                         Command="{Binding ConnectWifiCommand}"/>
                 <Button Content="Auto Connect Wi-Fi" Margin="5" Padding="10,2"
                         Command="{Binding AutoConnectWifiCommand}"/>
+                <Button Content="Scan Wi-Fi" Margin="5" Padding="10,2"
+                        Command="{Binding ScanWifiCommand}"/>
+                <Button Content="Device Info" Margin="5" Padding="10,2"
+                        Command="{Binding ShowDeviceInfoCommand}"/>
+                <Button Content="Send Text (Unicode)" Margin="5" Padding="10,2"
+                        Command="{Binding SendTextUnicodeCommand}"/>
                 <Button Content="Copy MCP Config" Margin="5" Padding="10,2"
                         Command="{Binding CopyMcpConfigCommand}"/>
             </WrapPanel>
