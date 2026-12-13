@@ -4,11 +4,7 @@ using System.Windows;
 
 namespace PhoneBridge.Desktop
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
     public partial class App : Application
     {
     }
-
 }
