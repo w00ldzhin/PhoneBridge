@@ -5,8 +5,87 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:PhoneBridge.Desktop"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="PhoneBridge" Height="700" Width="1000"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <local:ByteArrayToImageConverter x:Key="ByteArrayToImageConverter"/>
+        <local:InverseBoolConverter x:Key="InverseBoolConverter"/>
+    </Window.Resources>
+    <Window.DataContext>
+        <local:MainViewModel />
+    </Window.DataContext>
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <!-- Device Panel -->
+        <GroupBox Header="Devices" Grid.Row="0" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox Grid.Column="0" Width="300" Margin="5"
+                          ItemsSource="{Binding Devices}"
+                          SelectedItem="{Binding SelectedDevice}"
+                          DisplayMemberPath="Serial"
+                          IsEnabled="{Binding IsPreviewRunning, Converter={StaticResource InverseBoolConverter}}"/>
+                <Button Grid.Column="1" Content="Refresh" Margin="5" Padding="10,2"
+                        Command="{Binding RefreshCommand}"/>
+                <Button Grid.Column="2" Content="Connect" Margin="5" Padding="10,2"
+                        Command="{Binding ConnectCommand}"/>
+                <Button Grid.Column="3" Content="Disconnect" Margin="5" Padding="10,2"
+                        Command="{Binding DisconnectCommand}"/>
+                <Button Grid.Column="4" Content="Copy MCP Config" Margin="5" Padding="10,2"
+                        Command="{Binding CopyMcpConfigCommand}"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- Screen Preview -->
+        <GroupBox Header="Screen Preview" Grid.Row="1">
+            <Border BorderBrush="Gray" BorderThickness="1" Background="Black">
+                <Image x:Name="PreviewImage"
+                       Source="{Binding CurrentScreen, Converter={StaticResource ByteArrayToImageConverter}}"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       MouseLeftButtonDown="PreviewImage_MouseLeftButtonDown"
+                       MouseMove="PreviewImage_MouseMove"
+                       MouseLeftButtonUp="PreviewImage_MouseLeftButtonUp"
+                       Cursor="Cross"/>
+            </Border>
+        </GroupBox>
+
+        <!-- Input Panel -->
+        <GroupBox Header="Input" Grid.Row="2" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Margin="5" Padding="5"
+                         Text="{Binding TextInput, UpdateSourceTrigger=PropertyChanged}"
+                         KeyDown="TextBox_KeyDown"
+                         VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="Send Text" Margin="5" Padding="10,2"
+                        Command="{Binding SendTextCommand}"/>
+                <Button Grid.Column="2" Content="{Binding PreviewButtonText}" Margin="5" Padding="10,2"
+                        Command="{Binding TogglePreviewCommand}"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="3" VerticalAlignment="Bottom">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Status}"/>
+            </StatusBarItem>
+        </StatusBar>
     </Grid>
 </Window>
