@@ -54,4 +54,9 @@ public interface IDeviceController
         int port,
         string pairingCode,
         CancellationToken cancellationToken = default);
+
+    Task<string> SendRawAdbCommandAsync(
+        string command,
+        string[] args,
+        CancellationToken cancellationToken = default);
 }

@@ -10,17 +10,18 @@ namespace PhoneBridge.Desktop;
 public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly IDeviceController _controller;
+    private readonly QrPairingServer _qrServer;
     private readonly CancellationTokenSource _cts = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _previewTimer;
-
-    public IDeviceController Controller => _controller;
 
     private ObservableCollection<AndroidDevice> _devices = [];
     private AndroidDevice? _selectedDevice;
     private byte[]? _currentScreen;
     private string _status = "Ready";
     private bool _isPreviewRunning;
+
+    public IDeviceController Controller => _controller;
 
     public MainViewModel() : this(new AdbDeviceController(new AdbProcessRunner()))
     {
@@ -29,6 +30,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel(IDeviceController controller)
     {
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
+        _qrServer = new QrPairingServer(_controller);
 
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _refreshTimer.Tick += async (_, _) => await LoadDevicesAsync().ConfigureAwait(false);
@@ -161,7 +163,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private async Task PairWirelessAsync()
     {
-        var pairWindow = new PairWindow(_controller, _cts.Token)
+        var dispatcher = System.Windows.Application.Current.Dispatcher;
+        _qrServer.OnStatusChanged += status => dispatcher.Invoke(() => Status = status);
+        _qrServer.OnPaired += () => dispatcher.Invoke(() => 
+        {
+            Status = "Paired and connected successfully!";
+        });
+
+        await _qrServer.StartAsync().ConfigureAwait(false);
+
+        var pairWindow = new PairWindow(_qrServer, _cts.Token)
         {
             Owner = System.Windows.Application.Current.MainWindow
         };

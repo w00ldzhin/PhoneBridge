@@ -463,4 +463,25 @@ public sealed class AdbDeviceController : IDeviceController
 
         return false;
     }
+
+    public async Task<string> SendRawAdbCommandAsync(
+        string command,
+        string[] args,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(args);
+
+        var arguments = new List<string> { command };
+        arguments.AddRange(args);
+
+        var result = await _runner.RunAsync(arguments, cancellationToken).ConfigureAwait(false);
+        
+        if (!result.IsSuccess)
+        {
+            throw new PhoneBridgeException($"adb {command} failed: {result.StdErr.Trim()}");
+        }
+
+        return result.StdOut;
+    }
 }
