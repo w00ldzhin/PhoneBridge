@@ -1,8 +1,5 @@
 namespace PhoneBridge.Core;
 
-/// <summary>
-/// Разбирает текстовый вывод команды adb devices.
-/// </summary>
 public static class AdbDevicesParser
 {
     public static IReadOnlyList<AndroidDevice> Parse(string output)

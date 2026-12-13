@@ -4,9 +4,6 @@ using System.Text;
 
 namespace PhoneBridge.Core;
 
-/// <summary>
-/// Безопасно запускает adb.exe и читает stdout/stderr параллельно.
-/// </summary>
 public sealed class AdbProcessRunner : IProcessRunner
 {
     private readonly string _adbPath;
@@ -47,7 +44,7 @@ public sealed class AdbProcessRunner : IProcessRunner
         catch (Win32Exception ex)
         {
             throw new PhoneBridgeException(
-                $"Не удалось запустить '{_adbPath}'. Проверьте путь к adb.exe и Platform Tools.",
+                $"Failed to start '{_adbPath}'. Check the adb.exe path and Android Platform Tools.",
                 ex);
         }
 
@@ -81,11 +78,9 @@ public sealed class AdbProcessRunner : IProcessRunner
         }
         catch (InvalidOperationException)
         {
-            // Процесс уже завершился между проверкой и Kill.
         }
         catch (Win32Exception)
         {
-            // Нет прав или процесс уже завершён — отмена важнее.
         }
     }
 }
