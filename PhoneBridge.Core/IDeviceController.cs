@@ -1,0 +1,26 @@
+namespace PhoneBridge.Core;
+
+public interface IDeviceController
+{
+    Task<IReadOnlyList<AndroidDevice>> GetDevicesAsync(CancellationToken cancellationToken = default);
+
+    Task TapAsync(
+        string? serial,
+        int x,
+        int y,
+        CancellationToken cancellationToken = default);
+
+    Task SwipeAsync(
+        string? serial,
+        int x1,
+        int y1,
+        int x2,
+        int y2,
+        int durationMs = 300,
+        CancellationToken cancellationToken = default);
+
+    Task InputTextAsync(
+        string? serial,
+        string text,
+        CancellationToken cancellationToken = default);
+}

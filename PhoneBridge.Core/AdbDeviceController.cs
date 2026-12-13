@@ -1,0 +1,126 @@
+using System.Globalization;
+
+namespace PhoneBridge.Core;
+
+public sealed class AdbDeviceController : IDeviceController
+{
+    private readonly IProcessRunner _runner;
+
+    public AdbDeviceController(IProcessRunner runner)
+    {
+        _runner = runner ?? throw new ArgumentNullException(nameof(runner));
+    }
+
+    public async Task<IReadOnlyList<AndroidDevice>> GetDevicesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _runner.RunAsync(["devices"], cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(result, "devices");
+        return AdbDevicesParser.Parse(result.StdOut);
+    }
+
+    public async Task TapAsync(
+        string? serial,
+        int x,
+        int y,
+        CancellationToken cancellationToken = default)
+    {
+        await RunShellAsync(
+            serial,
+            "tap",
+            cancellationToken,
+            "input",
+            "tap",
+            x.ToString(CultureInfo.InvariantCulture),
+            y.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    }
+
+    public async Task SwipeAsync(
+        string? serial,
+        int x1,
+        int y1,
+        int x2,
+        int y2,
+        int durationMs = 300,
+        CancellationToken cancellationToken = default)
+    {
+        await RunShellAsync(
+            serial,
+            "swipe",
+            cancellationToken,
+            "input",
+            "swipe",
+            x1.ToString(CultureInfo.InvariantCulture),
+            y1.ToString(CultureInfo.InvariantCulture),
+            x2.ToString(CultureInfo.InvariantCulture),
+            y2.ToString(CultureInfo.InvariantCulture),
+            durationMs.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
+    }
+
+    public async Task InputTextAsync(
+        string? serial,
+        string text,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        await RunShellAsync(
+            serial,
+            "input text",
+            cancellationToken,
+            "input",
+            "text",
+            AdbTextEscaper.Escape(text)).ConfigureAwait(false);
+    }
+
+    private async Task RunShellAsync(
+        string? serial,
+        string action,
+        CancellationToken cancellationToken,
+        params string[] shellArguments)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        var arguments = new List<string>(shellArguments.Length + 3)
+        {
+            "-s",
+            targetSerial,
+            "shell"
+        };
+        arguments.AddRange(shellArguments);
+
+        var result = await _runner.RunAsync(arguments, cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(result, action);
+    }
+
+    private async Task<string> ResolveSerialAsync(string? serial, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(serial))
+        {
+            return serial;
+        }
+
+        var devices = await GetDevicesAsync(cancellationToken).ConfigureAwait(false);
+        var usableSerials = devices
+            .Where(device => device.IsUsable)
+            .Select(device => device.Serial)
+            .ToArray();
+
+        return usableSerials.Length switch
+        {
+            1 => usableSerials[0],
+            0 => throw new PhoneBridgeException(
+                "No usable Android device found. Connect a device and authorize USB debugging."),
+            _ => throw new PhoneBridgeException(
+                $"Multiple Android devices found ({string.Join(", ", usableSerials)}). Specify serial.")
+        };
+    }
+
+    private static void EnsureSuccess(AdbCommandResult result, string action)
+    {
+        if (!result.IsSuccess)
+        {
+            throw new PhoneBridgeException(
+                $"adb {action} failed with exit code {result.ExitCode}: {result.StdErr.Trim()}");
+        }
+    }
+}
