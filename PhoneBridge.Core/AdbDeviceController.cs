@@ -91,6 +91,46 @@ public sealed class AdbDeviceController : IDeviceController
         return png;
     }
 
+    public async Task<string> GetUiTreeAsync(
+        string? serial,
+        CancellationToken cancellationToken = default)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            var dump = await _runner.RunAsync(
+                ["-s", targetSerial, "shell", "uiautomator", "dump", UiDumpPath],
+                cancellationToken).ConfigureAwait(false);
+            EnsureSuccess(dump, "uiautomator dump");
+
+            var read = await _runner.RunAsync(
+                ["-s", targetSerial, "exec-out", "cat", UiDumpPath],
+                cancellationToken).ConfigureAwait(false);
+            EnsureSuccess(read, "read ui tree");
+
+            if (!read.StdOut.TrimStart().StartsWith("<?xml", StringComparison.Ordinal))
+            {
+                throw new PhoneBridgeException(
+                    $"uiautomator dump for '{targetSerial}' did not return XML.");
+            }
+
+            return read.StdOut;
+        }
+        finally
+        {
+            try
+            {
+                await _runner.RunAsync(
+                    ["-s", targetSerial, "shell", "rm", "-f", UiDumpPath],
+                    CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
     private async Task RunShellAsync(
         string? serial,
         string action,
@@ -144,4 +184,6 @@ public sealed class AdbDeviceController : IDeviceController
 
     private static ReadOnlySpan<byte> PngSignature =>
         [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private const string UiDumpPath = "/sdcard/phonebridge_ui.xml";
 }

@@ -27,4 +27,8 @@ public interface IDeviceController
     Task<byte[]> CaptureScreenAsync(
         string? serial,
         CancellationToken cancellationToken = default);
+
+    Task<string> GetUiTreeAsync(
+        string? serial,
+        CancellationToken cancellationToken = default);
 }
