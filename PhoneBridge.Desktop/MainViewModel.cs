@@ -31,13 +31,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _refreshTimer.Tick += async (_, _) => await LoadDevicesAsync().ConfigureAwait(false);
 
-        _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _previewTimer.Tick += async (_, _) => await CapturePreviewAsync().ConfigureAwait(false);
 
         RefreshCommand = new AsyncRelayCommand(LoadDevicesAsync);
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, () => SelectedDevice is not null);
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => SelectedDevice is not null);
-        TogglePreviewCommand = new AsyncRelayCommand(TogglePreviewAsync, () => SelectedDevice is not null);
+        ConnectWifiCommand = new AsyncRelayCommand(ConnectWifiAsync);
         SendTextCommand = new AsyncRelayCommand(SendTextAsync, () => SelectedDevice is not null && !string.IsNullOrWhiteSpace(TextInput));
         CopyMcpConfigCommand = new RelayCommand(CopyMcpConfig);
 
@@ -47,7 +47,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
-                TogglePreviewCommand.NotifyCanExecuteChanged();
                 SendTextCommand.NotifyCanExecuteChanged();
             }
         };
@@ -68,7 +67,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
-                TogglePreviewCommand.NotifyCanExecuteChanged();
                 SendTextCommand.NotifyCanExecuteChanged();
             }
         }
@@ -89,23 +87,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public bool IsPreviewRunning
     {
         get => _isPreviewRunning;
-        private set
-        {
-            if (SetField(ref _isPreviewRunning, value))
-            {
-                OnPropertyChanged(nameof(PreviewButtonText));
-            }
-        }
+        private set => SetField(ref _isPreviewRunning, value);
     }
-
-    public string PreviewButtonText => IsPreviewRunning ? "Stop Preview" : "Start Preview";
 
     public string TextInput { get; set; } = string.Empty;
 
     public ICommand RefreshCommand { get; }
     public ICommand ConnectCommand { get; }
     public ICommand DisconnectCommand { get; }
-    public ICommand TogglePreviewCommand { get; }
+    public ICommand ConnectWifiCommand { get; }
     public ICommand SendTextCommand { get; }
     public ICommand CopyMcpConfigCommand { get; }
 
@@ -148,7 +138,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Status = $"Connecting to {SelectedDevice.Serial}...";
             var screen = await _controller.CaptureScreenAsync(SelectedDevice.Serial, _cts.Token).ConfigureAwait(false);
             CurrentScreen = screen;
-            Status = $"Connected to {SelectedDevice.Serial} ({screen.Length} bytes)";
+            _previewTimer.Start();
+            IsPreviewRunning = true;
+            Status = $"Connected to {SelectedDevice.Serial}";
         }
         catch (Exception ex)
         {
@@ -163,32 +155,76 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Status = "Disconnected";
     }
 
-    private async Task TogglePreviewAsync()
+    private async Task ConnectWifiAsync()
     {
-        if (IsPreviewRunning)
+        var dialog = new System.Windows.Window
         {
-            StopPreview();
-        }
-        else
-        {
-            await StartPreviewAsync();
-        }
-    }
+            Title = "Connect via Wi-Fi",
+            Width = 350,
+            Height = 180,
+            WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
+            Owner = System.Windows.Application.Current.MainWindow,
+            ResizeMode = System.Windows.ResizeMode.NoResize,
+            Content = new System.Windows.Controls.StackPanel
+            {
+                Margin = new System.Windows.Thickness(15),
+                Children =
+                {
+                    new System.Windows.Controls.TextBlock { Text = "Enter device IP:port (e.g. 192.168.1.100:5555)", Margin = new System.Windows.Thickness(0,0,0,5) },
+                    new System.Windows.Controls.TextBox { Name = "IpBox", Margin = new System.Windows.Thickness(0,0,0,10) },
+                    new System.Windows.Controls.Button
+                    {
+                        Content = "Connect",
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                        Padding = new System.Windows.Thickness(20, 5, 20, 5)
+                    }
+                }
+            }
+        };
 
-    private async Task StartPreviewAsync()
-    {
-        if (SelectedDevice is null) return;
+        var button = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.Button>().First();
+        var ipBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First();
 
-        try
+        bool connected = false;
+        button.Click += async (_, _) =>
         {
-            await CapturePreviewAsync().ConfigureAwait(false);
-            _previewTimer.Start();
-            IsPreviewRunning = true;
-            Status = "Preview running...";
-        }
-        catch (Exception ex)
+            var input = ipBox.Text.Trim();
+            if (string.IsNullOrEmpty(input)) return;
+
+            dialog.IsEnabled = false;
+            button.Content = "Connecting...";
+
+            try
+            {
+                var runner = new AdbProcessRunner();
+                var result = await runner.RunAsync(["connect", input], _cts.Token).ConfigureAwait(false);
+                if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                {
+                    connected = true;
+                    await LoadDevicesAsync().ConfigureAwait(false);
+                    dialog.Close();
+                }
+                else
+                {
+                    Status = $"Wi-Fi connect failed: {result.StdOut}";
+                }
+            }
+            catch (Exception ex)
+            {
+                Status = $"Wi-Fi connect error: {ex.Message}";
+            }
+            finally
+            {
+                dialog.IsEnabled = true;
+                button.Content = "Connect";
+            }
+        };
+
+        dialog.ShowDialog();
+
+        if (connected && SelectedDevice is not null)
         {
-            Status = $"Preview failed: {ex.Message}";
+            await ConnectAsync().ConfigureAwait(false);
         }
     }
 

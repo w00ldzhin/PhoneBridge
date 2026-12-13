@@ -16,13 +16,14 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Device Panel -->
         <GroupBox Header="Devices" Grid.Row="0" Margin="0,0,0,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
@@ -39,12 +40,13 @@
                         Command="{Binding ConnectCommand}"/>
                 <Button Grid.Column="3" Content="Disconnect" Margin="5" Padding="10,2"
                         Command="{Binding DisconnectCommand}"/>
-                <Button Grid.Column="4" Content="Copy MCP Config" Margin="5" Padding="10,2"
+                <Button Grid.Column="4" Content="Connect Wi-Fi" Margin="5" Padding="10,2"
+                        Command="{Binding ConnectWifiCommand}"/>
+                <Button Grid.Column="5" Content="Copy MCP Config" Margin="5" Padding="10,2"
                         Command="{Binding CopyMcpConfigCommand}"/>
             </Grid>
         </GroupBox>
 
-        <!-- Screen Preview -->
         <GroupBox Header="Screen Preview" Grid.Row="1">
             <Border BorderBrush="Gray" BorderThickness="1" Background="Black">
                 <Image x:Name="PreviewImage"
@@ -59,12 +61,10 @@
             </Border>
         </GroupBox>
 
-        <!-- Input Panel -->
         <GroupBox Header="Input" Grid.Row="2" Margin="0,10,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBox Grid.Column="0" Margin="5" Padding="5"
@@ -73,13 +73,10 @@
                          VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Content="Send Text" Margin="5" Padding="10,2"
                         Command="{Binding SendTextCommand}"/>
-                <Button Grid.Column="2" Content="{Binding PreviewButtonText}" Margin="5" Padding="10,2"
-                        Command="{Binding TogglePreviewCommand}"/>
             </Grid>
         </GroupBox>
 
-        <!-- Status Bar -->
-        <StatusBar Grid.Row="3" VerticalAlignment="Bottom">
+        <StatusBar Grid.Row="3" Margin="0,5,0,0">
             <StatusBarItem>
                 <TextBlock Text="{Binding Status}"/>
             </StatusBarItem>
