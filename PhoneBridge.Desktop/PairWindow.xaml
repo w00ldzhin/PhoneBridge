@@ -1,0 +1,22 @@
+<Window x:Class="PhoneBridge.Desktop.PairWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Wireless Debugging Pairing"
+        Width="450" Height="300"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="ToolWindow">
+    <StackPanel Margin="20">
+        <TextBlock Text="On your phone: Settings &gt; Developer options &gt; Wireless debugging &gt; Pair with pairing code"
+                   TextWrapping="Wrap" Margin="0,0,0,15"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="IP:port:" Width="80" VerticalAlignment="Center"/>
+            <TextBox x:Name="IpPortBox" Width="200" VerticalAlignment="Center" ToolTip="Example: 192.168.1.100:38201"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
+            <TextBlock Text="Pairing code:" Width="80" VerticalAlignment="Center"/>
+            <TextBox x:Name="CodeBox" Width="200" VerticalAlignment="Center" MaxLength="6" ToolTip="6-digit code from phone"/>
+        </StackPanel>
+        <Button x:Name="PairButton" Content="Pair &amp; Connect" HorizontalAlignment="Right" Padding="20,8,20,8" Click="PairButton_Click"/>
+    </StackPanel>
+</Window>
