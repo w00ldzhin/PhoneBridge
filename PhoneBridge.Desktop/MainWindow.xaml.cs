@@ -179,18 +179,6 @@ public partial class MainWindow : Window
         _dragDevice = null;
     }
 
-    private void TextBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && ViewModel.SelectedDevice is not null)
-        {
-            if (!string.IsNullOrWhiteSpace(ViewModel.TextInput))
-            {
-                _ = ViewModel.SendTextAsync();
-            }
-            e.Handled = true;
-        }
-    }
-
     private Point MapToDevice(Point imagePoint, System.Windows.Controls.Image image)
     {
         var source = image.Source as BitmapSource;

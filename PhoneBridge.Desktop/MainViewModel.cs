@@ -41,16 +41,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => SelectedDevice is not null);
         ConnectWifiCommand = new AsyncRelayCommand(ConnectWifiAsync);
         AutoConnectWifiCommand = new AsyncRelayCommand(AutoConnectWifiAsync);
-        SendTextCommand = new AsyncRelayCommand(SendTextAsync, () => SelectedDevice is not null && !string.IsNullOrWhiteSpace(TextInput));
         CopyMcpConfigCommand = new RelayCommand(CopyMcpConfig);
 
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(SelectedDevice) or nameof(TextInput))
+            if (e.PropertyName is nameof(SelectedDevice))
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
-                SendTextCommand.NotifyCanExecuteChanged();
             }
         };
     }
@@ -70,7 +68,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
-                SendTextCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -93,14 +90,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         private set => SetField(ref _isPreviewRunning, value);
     }
 
-    public string TextInput { get; set; } = string.Empty;
-
     public ICommand RefreshCommand { get; }
     public ICommand ConnectCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ConnectWifiCommand { get; }
     public ICommand AutoConnectWifiCommand { get; }
-    public ICommand SendTextCommand { get; }
     public ICommand CopyMcpConfigCommand { get; }
 
     public async Task InitializeAsync()
@@ -368,23 +362,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception)
         {
             StopPreview();
-        }
-    }
-
-    public async Task SendTextAsync()
-    {
-        if (SelectedDevice is null || string.IsNullOrWhiteSpace(TextInput)) return;
-
-        try
-        {
-            await _controller.InputTextAsync(SelectedDevice.Serial, TextInput, _cts.Token).ConfigureAwait(false);
-            Status = "Text sent";
-            TextInput = string.Empty;
-            OnPropertyChanged(nameof(TextInput));
-        }
-        catch (Exception ex)
-        {
-            Status = $"Send failed: {ex.Message}";
         }
     }
 

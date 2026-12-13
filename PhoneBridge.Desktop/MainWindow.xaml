@@ -16,37 +16,28 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <GroupBox Header="Devices" Grid.Row="0" Margin="0,0,0,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ComboBox Grid.Column="0" Width="300" Margin="5"
+            <WrapPanel Orientation="Horizontal" ItemWidth="140" ItemHeight="40">
+                <ComboBox Width="300" Margin="5"
                           ItemsSource="{Binding Devices}"
                           SelectedItem="{Binding SelectedDevice}"
                           DisplayMemberPath="Serial"
                           IsEnabled="{Binding IsPreviewRunning, Converter={StaticResource InverseBoolConverter}}"/>
-                <Button Grid.Column="1" Content="Refresh" Margin="5" Padding="10,2"
+                <Button Content="Refresh" Margin="5" Padding="10,2"
                         Command="{Binding RefreshCommand}"/>
-                <Button Grid.Column="2" Content="Connect" Margin="5" Padding="10,2"
+                <Button Content="Connect" Margin="5" Padding="10,2"
                         Command="{Binding ConnectCommand}"/>
-                <Button Grid.Column="3" Content="Disconnect" Margin="5" Padding="10,2"
+                <Button Content="Disconnect" Margin="5" Padding="10,2"
                         Command="{Binding DisconnectCommand}"/>
-                <Button Grid.Column="4" Content="Connect Wi-Fi" Margin="5" Padding="10,2"
+                <Button Content="Connect Wi-Fi" Margin="5" Padding="10,2"
                         Command="{Binding ConnectWifiCommand}"/>
-                <Button Grid.Column="5" Content="Auto Connect Wi-Fi" Margin="5" Padding="10,2"
+                <Button Content="Auto Connect Wi-Fi" Margin="5" Padding="10,2"
                         Command="{Binding AutoConnectWifiCommand}"/>
-                <Button Grid.Column="6" Content="Copy MCP Config" Margin="5" Padding="10,2"
+                <Button Content="Copy MCP Config" Margin="5" Padding="10,2"
                         Command="{Binding CopyMcpConfigCommand}"/>
-            </Grid>
+            </WrapPanel>
         </GroupBox>
 
         <GroupBox Header="Screen Preview" Grid.Row="1">
@@ -63,22 +54,7 @@
             </Border>
         </GroupBox>
 
-        <GroupBox Header="Input" Grid.Row="2" Margin="0,10,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBox Grid.Column="0" Margin="5" Padding="5"
-                         Text="{Binding TextInput, UpdateSourceTrigger=PropertyChanged}"
-                         KeyDown="TextBox_KeyDown"
-                         VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Content="Send Text" Margin="5" Padding="10,2"
-                        Command="{Binding SendTextCommand}"/>
-            </Grid>
-        </GroupBox>
-
-        <StatusBar Grid.Row="3" Margin="0,5,0,0">
+        <StatusBar Grid.Row="2" Margin="0,5,0,0">
             <StatusBarItem>
                 <TextBlock Text="{Binding Status}"/>
             </StatusBarItem>
