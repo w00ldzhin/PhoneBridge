@@ -6,7 +6,6 @@ namespace PhoneBridge.MCPServer
     {
         static void Main(string[] args)
         {
-
         }
     }
 }
