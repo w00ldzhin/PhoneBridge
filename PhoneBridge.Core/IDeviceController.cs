@@ -23,4 +23,8 @@ public interface IDeviceController
         string? serial,
         string text,
         CancellationToken cancellationToken = default);
+
+    Task<byte[]> CaptureScreenAsync(
+        string? serial,
+        CancellationToken cancellationToken = default);
 }

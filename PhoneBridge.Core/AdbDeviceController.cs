@@ -73,6 +73,24 @@ public sealed class AdbDeviceController : IDeviceController
             AdbTextEscaper.Escape(text)).ConfigureAwait(false);
     }
 
+    public async Task<byte[]> CaptureScreenAsync(
+        string? serial,
+        CancellationToken cancellationToken = default)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        var png = await _runner.RunBinaryAsync(
+            ["-s", targetSerial, "exec-out", "screencap", "-p"],
+            cancellationToken).ConfigureAwait(false);
+
+        if (!png.AsSpan().StartsWith(PngSignature))
+        {
+            throw new PhoneBridgeException(
+                $"Screen capture for '{targetSerial}' did not return a valid PNG image.");
+        }
+
+        return png;
+    }
+
     private async Task RunShellAsync(
         string? serial,
         string action,
@@ -123,4 +141,7 @@ public sealed class AdbDeviceController : IDeviceController
                 $"adb {action} failed with exit code {result.ExitCode}: {result.StdErr.Trim()}");
         }
     }
+
+    private static ReadOnlySpan<byte> PngSignature =>
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 }
