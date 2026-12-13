@@ -48,4 +48,10 @@ public interface IDeviceController
 
     Task<IReadOnlyList<WifiDevice>> ScanWifiDevicesAsync(
         CancellationToken cancellationToken = default);
+
+    Task<bool> PairWirelessAsync(
+        string ipAddress,
+        int port,
+        string pairingCode,
+        CancellationToken cancellationToken = default);
 }

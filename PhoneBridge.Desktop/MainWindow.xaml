@@ -37,6 +37,8 @@
                         Command="{Binding AutoConnectWifiCommand}"/>
                 <Button Content="Scan Wi-Fi" Margin="5" Padding="10,2"
                         Command="{Binding ScanWifiCommand}"/>
+                <Button Content="Pair Wireless" Margin="5" Padding="10,2"
+                        Command="{Binding PairWirelessCommand}"/>
                 <Button Content="Device Info" Margin="5" Padding="10,2"
                         Command="{Binding ShowDeviceInfoCommand}"/>
                 <Button Content="Send Text (Unicode)" Margin="5" Padding="10,2"

@@ -431,4 +431,36 @@ public sealed class AdbDeviceController : IDeviceController
         catch { }
         return null;
     }
+
+    public async Task<bool> PairWirelessAsync(
+        string ipAddress,
+        int port,
+        string pairingCode,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ipAddress);
+        ArgumentNullException.ThrowIfNull(pairingCode);
+        
+        if (pairingCode.Length != 6 || !pairingCode.All(char.IsDigit))
+        {
+            throw new PhoneBridgeException("Pairing code must be a 6-digit number.");
+        }
+
+        var runner = new AdbProcessRunner();
+        var result = await runner.RunAsync(
+            ["pair", $"{ipAddress}:{port}", pairingCode],
+            cancellationToken).ConfigureAwait(false);
+
+        if (result.IsSuccess && result.StdOut.Contains("paired", StringComparison.OrdinalIgnoreCase))
+        {
+            // After pairing, try to connect
+            var connectResult = await runner.RunAsync(
+                ["connect", $"{ipAddress}:{port}"],
+                cancellationToken).ConfigureAwait(false);
+            
+            return connectResult.IsSuccess && connectResult.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
 }
