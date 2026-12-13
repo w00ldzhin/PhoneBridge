@@ -42,7 +42,9 @@
                         Command="{Binding DisconnectCommand}"/>
                 <Button Grid.Column="4" Content="Connect Wi-Fi" Margin="5" Padding="10,2"
                         Command="{Binding ConnectWifiCommand}"/>
-                <Button Grid.Column="5" Content="Copy MCP Config" Margin="5" Padding="10,2"
+                <Button Grid.Column="5" Content="Auto Connect Wi-Fi" Margin="5" Padding="10,2"
+                        Command="{Binding AutoConnectWifiCommand}"/>
+                <Button Grid.Column="6" Content="Copy MCP Config" Margin="5" Padding="10,2"
                         Command="{Binding CopyMcpConfigCommand}"/>
             </Grid>
         </GroupBox>

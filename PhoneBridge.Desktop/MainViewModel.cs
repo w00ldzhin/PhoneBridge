@@ -40,6 +40,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, () => SelectedDevice is not null);
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => SelectedDevice is not null);
         ConnectWifiCommand = new AsyncRelayCommand(ConnectWifiAsync);
+        AutoConnectWifiCommand = new AsyncRelayCommand(AutoConnectWifiAsync);
         SendTextCommand = new AsyncRelayCommand(SendTextAsync, () => SelectedDevice is not null && !string.IsNullOrWhiteSpace(TextInput));
         CopyMcpConfigCommand = new RelayCommand(CopyMcpConfig);
 
@@ -98,6 +99,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ConnectCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ConnectWifiCommand { get; }
+    public ICommand AutoConnectWifiCommand { get; }
     public ICommand SendTextCommand { get; }
     public ICommand CopyMcpConfigCommand { get; }
 
@@ -228,6 +230,108 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             await ConnectAsync().ConfigureAwait(false);
         }
+    }
+
+    private async Task AutoConnectWifiAsync()
+    {
+        Status = "Scanning for Wi-Fi devices...";
+        
+        // Common hotspot IPs
+        var commonIps = new[]
+        {
+            "192.168.43.1",    // Android default hotspot
+            "192.168.1.1",
+            "192.168.0.1",
+            "10.0.0.1",
+            "172.20.10.1"      // iOS hotspot
+        };
+
+        var runner = new AdbProcessRunner();
+        
+        foreach (var ip in commonIps)
+        {
+            try
+            {
+                Status = $"Trying {ip}:5555...";
+                var result = await runner.RunAsync(["connect", $"{ip}:5555"], _cts.Token).ConfigureAwait(false);
+                if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                {
+                    await LoadDevicesAsync().ConfigureAwait(false);
+                    var device = Devices.FirstOrDefault(d => d.Serial.StartsWith(ip));
+                    if (device is not null)
+                    {
+                        SelectedDevice = device;
+                        await ConnectAsync().ConfigureAwait(false);
+                        Status = $"Auto-connected to {ip}";
+                        return;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Scan local subnet for port 5555
+        var localIp = GetLocalIpAddress();
+        if (!string.IsNullOrEmpty(localIp))
+        {
+            var parts = localIp.Split('.');
+            if (parts.Length == 4)
+            {
+                var baseIp = $"{parts[0]}.{parts[1]}.{parts[2]}";
+                Status = $"Scanning subnet {baseIp}.x...";
+                
+                var tasks = new List<Task>();
+                for (int i = 1; i < 255; i++)
+                {
+                    var testIp = $"{baseIp}.{i}";
+                    if (testIp == localIp) continue;
+                    
+                    tasks.Add(Task.Run(async () =>
+                    {
+                        try
+                        {
+                            var r = await runner.RunAsync(["connect", $"{testIp}:5555"], CancellationToken.None).ConfigureAwait(false);
+                            if (r.IsSuccess && r.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                            {
+                                await System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
+                                {
+                                    await LoadDevicesAsync().ConfigureAwait(false);
+                                    var d = Devices.FirstOrDefault(dev => dev.Serial.StartsWith(testIp));
+                                    if (d is not null)
+                                    {
+                                        SelectedDevice = d;
+                                        await ConnectAsync().ConfigureAwait(false);
+                                        Status = $"Auto-connected to {testIp}";
+                                    }
+                                });
+                            }
+                        }
+                        catch { }
+                    }));
+                }
+                
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+        }
+
+        Status = "Wi-Fi scan complete";
+    }
+
+    private static string? GetLocalIpAddress()
+    {
+        try
+        {
+            var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
+            foreach (var ip in host.AddressList)
+            {
+                if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                {
+                    return ip.ToString();
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     public async Task TapAsync(int x, int y)

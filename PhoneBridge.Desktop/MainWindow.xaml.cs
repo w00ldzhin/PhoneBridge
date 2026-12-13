@@ -35,54 +35,93 @@ public partial class MainWindow : Window
         // Don't intercept if focused on text input
         if (e.OriginalSource is System.Windows.Controls.TextBox) return;
 
-        var keyEvent = KeyToAdbKeyEvent(e.Key);
-        if (keyEvent is not null)
+        var keyCode = KeyToAdbKeyCode(e.Key);
+        if (keyCode > 0)
         {
-            _ = SendKeyEventAsync(keyEvent);
+            _ = SendKeyEventAsync(keyCode);
             e.Handled = true;
         }
     }
 
-    private async Task SendKeyEventAsync(string keyEvent)
+    private async Task SendKeyEventAsync(int keyCode)
     {
         try
         {
-            await ViewModel.Controller.SendKeyEventAsync(ViewModel.SelectedDevice!.Serial, keyEvent, CancellationToken.None).ConfigureAwait(false);
+            await ViewModel.Controller.SendKeyEventAsync(ViewModel.SelectedDevice!.Serial, keyCode.ToString(), CancellationToken.None).ConfigureAwait(false);
         }
         catch { }
     }
 
-    private static string? KeyToAdbKeyEvent(Key key) => key switch
+    private static int KeyToAdbKeyCode(Key key) => key switch
     {
-        Key.Back => "KEYCODE_BACK",
-        Key.Home => "KEYCODE_HOME",
-        Key.Enter => "KEYCODE_ENTER",
-        Key.Escape => "KEYCODE_ESCAPE",
-        Key.Tab => "KEYCODE_TAB",
-        Key.Space => "KEYCODE_SPACE",
-        Key.Delete => "KEYCODE_DEL",
-        Key.Left => "KEYCODE_DPAD_LEFT",
-        Key.Right => "KEYCODE_DPAD_RIGHT",
-        Key.Up => "KEYCODE_DPAD_UP",
-        Key.Down => "KEYCODE_DPAD_DOWN",
-        Key.F1 => "KEYCODE_F1",
-        Key.F2 => "KEYCODE_F2",
-        Key.F3 => "KEYCODE_F3",
-        Key.F4 => "KEYCODE_F4",
-        Key.F5 => "KEYCODE_F5",
-        Key.F6 => "KEYCODE_F6",
-        Key.F7 => "KEYCODE_F7",
-        Key.F8 => "KEYCODE_F8",
-        Key.F9 => "KEYCODE_F9",
-        Key.F10 => "KEYCODE_F10",
-        Key.F11 => "KEYCODE_F11",
-        Key.F12 => "KEYCODE_F12",
-        Key.VolumeUp => "KEYCODE_VOLUME_UP",
-        Key.VolumeDown => "KEYCODE_VOLUME_DOWN",
-        Key.MediaPlayPause => "KEYCODE_MEDIA_PLAY_PAUSE",
-        Key.MediaNextTrack => "KEYCODE_MEDIA_NEXT",
-        Key.MediaPreviousTrack => "KEYCODE_MEDIA_PREVIOUS",
-        _ => null
+        // Navigation
+        Key.Back => 4,        // KEYCODE_BACK
+        Key.Escape => 4,      // KEYCODE_BACK (Escape acts as back)
+        Key.Home => 3,        // KEYCODE_HOME
+        Key.Enter => 66,      // KEYCODE_ENTER
+        Key.Tab => 61,        // KEYCODE_TAB
+        Key.Space => 62,      // KEYCODE_SPACE
+        Key.Delete => 67,     // KEYCODE_DEL
+
+        // D-pad
+        Key.Left => 21,       // KEYCODE_DPAD_LEFT
+        Key.Right => 22,      // KEYCODE_DPAD_RIGHT
+        Key.Up => 19,         // KEYCODE_DPAD_UP
+        Key.Down => 20,       // KEYCODE_DPAD_DOWN
+        Key.Prior => 92,      // KEYCODE_PAGE_UP
+        Key.Next => 93,       // KEYCODE_PAGE_DOWN
+
+        // Function keys
+        Key.F1 => 131,        // KEYCODE_F1
+        Key.F2 => 132,        // KEYCODE_F2
+        Key.F3 => 133,        // KEYCODE_F3
+        Key.F4 => 134,        // KEYCODE_F4
+        Key.F5 => 135,        // KEYCODE_F5
+        Key.F6 => 136,        // KEYCODE_F6
+        Key.F7 => 137,        // KEYCODE_F7
+        Key.F8 => 138,        // KEYCODE_F8
+        Key.F9 => 139,        // KEYCODE_F9
+        Key.F10 => 140,       // KEYCODE_F10
+        Key.F11 => 141,       // KEYCODE_F11
+        Key.F12 => 142,       // KEYCODE_F12
+
+        // Volume/Media
+        Key.VolumeUp => 24,   // KEYCODE_VOLUME_UP
+        Key.VolumeDown => 25, // KEYCODE_VOLUME_DOWN
+        Key.MediaPlayPause => 85,  // KEYCODE_MEDIA_PLAY_PAUSE
+        Key.MediaNextTrack => 87,  // KEYCODE_MEDIA_NEXT
+        Key.MediaPreviousTrack => 88, // KEYCODE_MEDIA_PREVIOUS
+
+        // Letters (A-Z = 29-54)
+        Key.A => 29, Key.B => 30, Key.C => 31, Key.D => 32, Key.E => 33,
+        Key.F => 34, Key.G => 35, Key.H => 36, Key.I => 37, Key.J => 38,
+        Key.K => 39, Key.L => 40, Key.M => 41, Key.N => 42, Key.O => 43,
+        Key.P => 44, Key.Q => 45, Key.R => 46, Key.S => 47, Key.T => 48,
+        Key.U => 49, Key.V => 50, Key.W => 51, Key.X => 52, Key.Y => 53, Key.Z => 54,
+
+        // Digits (0-9 = 7-16)
+        Key.D0 => 7, Key.D1 => 8, Key.D2 => 9, Key.D3 => 10, Key.D4 => 11,
+        Key.D5 => 12, Key.D6 => 13, Key.D7 => 14, Key.D8 => 15, Key.D9 => 16,
+
+        // Numpad
+        Key.NumPad0 => 7, Key.NumPad1 => 8, Key.NumPad2 => 9, Key.NumPad3 => 10,
+        Key.NumPad4 => 11, Key.NumPad5 => 12, Key.NumPad6 => 13, Key.NumPad7 => 14,
+        Key.NumPad8 => 15, Key.NumPad9 => 16,
+
+        // Symbols
+        Key.OemMinus => 69,      // KEYCODE_MINUS
+        Key.OemPlus => 70,       // KEYCODE_EQUALS
+        Key.OemOpenBrackets => 71,  // KEYCODE_LEFT_BRACKET
+        Key.OemCloseBrackets => 72, // KEYCODE_RIGHT_BRACKET
+        Key.OemBackslash => 73,    // KEYCODE_BACKSLASH
+        Key.OemSemicolon => 74,    // KEYCODE_SEMICOLON
+        Key.OemQuotes => 75,       // KEYCODE_APOSTROPHE
+        Key.OemComma => 55,        // KEYCODE_COMMA
+        Key.OemPeriod => 56,       // KEYCODE_PERIOD
+        Key.OemQuestion => 76,     // KEYCODE_SLASH
+        Key.OemTilde => 68,        // KEYCODE_GRAVE
+
+        _ => 0
     };
 
     private void PreviewImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
