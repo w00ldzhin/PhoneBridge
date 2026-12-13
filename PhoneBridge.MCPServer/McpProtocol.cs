@@ -1,0 +1,284 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using PhoneBridge.Core;
+
+namespace PhoneBridge.MCPServer;
+
+public sealed class McpProtocol
+{
+    public const string ProtocolVersion = "2024-11-05";
+
+    private const string ServerName = "phonebridge";
+    private const string ServerVersion = "0.1.0";
+
+    private readonly PhoneTools _tools;
+
+    public McpProtocol(PhoneTools tools)
+    {
+        _tools = tools ?? throw new ArgumentNullException(nameof(tools));
+    }
+
+    public async Task<string?> HandleLineAsync(
+        string line,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return null;
+        }
+
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(line);
+        }
+        catch (JsonException)
+        {
+            return ErrorResponse(null, -32700, "Parse error");
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return ErrorResponse(null, -32600, "Invalid Request");
+            }
+
+            var hasId = root.TryGetProperty("id", out var id);
+            if (!root.TryGetProperty("method", out var methodElement) ||
+                methodElement.ValueKind != JsonValueKind.String)
+            {
+                return hasId ? ErrorResponse(id, -32600, "Invalid Request") : null;
+            }
+
+            if (!hasId)
+            {
+                return null;
+            }
+
+            var method = methodElement.GetString()!;
+            return method switch
+            {
+                "initialize" => ResultResponse(id, BuildInitialize()),
+                "notifications/initialized" => null,
+                "ping" => ResultResponse(id, new JsonObject()),
+                "tools/list" => ResultResponse(id, BuildToolList()),
+                "tools/call" => await HandleToolCallAsync(id, root, cancellationToken)
+                    .ConfigureAwait(false),
+                _ => ErrorResponse(id, -32601, $"Method not found: {method}")
+            };
+        }
+    }
+
+    private async Task<string> HandleToolCallAsync(
+        JsonElement id,
+        JsonElement root,
+        CancellationToken cancellationToken)
+    {
+        if (!root.TryGetProperty("params", out var parameters) ||
+            parameters.ValueKind != JsonValueKind.Object)
+        {
+            return ErrorResponse(id, -32602, "Invalid params: object expected.");
+        }
+
+        if (!parameters.TryGetProperty("name", out var nameElement) ||
+            nameElement.ValueKind != JsonValueKind.String)
+        {
+            return ErrorResponse(id, -32602, "Invalid params: tool name is required.");
+        }
+
+        var name = nameElement.GetString()!;
+        var arguments = parameters.TryGetProperty("arguments", out var argumentsElement) &&
+                        argumentsElement.ValueKind == JsonValueKind.Object
+            ? argumentsElement
+            : default;
+
+        try
+        {
+            var result = name switch
+            {
+                "phone_devices" => await _tools.DevicesAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_tap" => await _tools.TapAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_swipe" => await _tools.SwipeAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_text" => await _tools.TextAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_screen" => await _tools.ScreenAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_ui_tree" => await _tools.UiTreeAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                _ => throw new PhoneBridgeException($"Unknown tool: {name}")
+            };
+
+            return ResultResponse(id, result.ToJson());
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            return ResultResponse(id, ToolResult.Text(exception.Message, true).ToJson());
+        }
+    }
+
+    private static JsonObject BuildInitialize()
+    {
+        return new JsonObject
+        {
+            ["protocolVersion"] = ProtocolVersion,
+            ["capabilities"] = new JsonObject
+            {
+                ["tools"] = new JsonObject()
+            },
+            ["serverInfo"] = new JsonObject
+            {
+                ["name"] = ServerName,
+                ["version"] = ServerVersion
+            }
+        };
+    }
+
+    private static JsonObject BuildToolList()
+    {
+        var tools = new JsonArray
+        {
+            CreateTool(
+                "phone_devices",
+                "List Android devices connected via adb.",
+                new JsonObject()),
+            CreateTool(
+                "phone_tap",
+                "Tap the screen at the given device pixel coordinates.",
+                new JsonObject
+                {
+                    ["x"] = IntegerProperty("X coordinate in device pixels."),
+                    ["y"] = IntegerProperty("Y coordinate in device pixels."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "x",
+                "y"),
+            CreateTool(
+                "phone_swipe",
+                "Swipe across the screen from one point to another.",
+                new JsonObject
+                {
+                    ["x1"] = IntegerProperty("Start X coordinate."),
+                    ["y1"] = IntegerProperty("Start Y coordinate."),
+                    ["x2"] = IntegerProperty("End X coordinate."),
+                    ["y2"] = IntegerProperty("End Y coordinate."),
+                    ["durationMs"] = IntegerProperty("Swipe duration in milliseconds. Default 300."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "x1",
+                "y1",
+                "x2",
+                "y2"),
+            CreateTool(
+                "phone_text",
+                "Type text into the focused input field.",
+                new JsonObject
+                {
+                    ["text"] = StringProperty("Text to type."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "text"),
+            CreateTool(
+                "phone_screen",
+                "Capture the current screen as a PNG image.",
+                new JsonObject
+                {
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
+            CreateTool(
+                "phone_ui_tree",
+                "Dump the current uiautomator hierarchy as XML.",
+                new JsonObject
+                {
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                })
+        };
+
+        return new JsonObject { ["tools"] = tools };
+    }
+
+    private static JsonObject CreateTool(
+        string name,
+        string description,
+        JsonObject properties,
+        params string[] required)
+    {
+        var schema = new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = properties
+        };
+
+        if (required.Length > 0)
+        {
+            var requiredArray = new JsonArray();
+            foreach (var propertyName in required)
+            {
+                requiredArray.Add(propertyName);
+            }
+
+            schema["required"] = requiredArray;
+        }
+
+        return new JsonObject
+        {
+            ["name"] = name,
+            ["description"] = description,
+            ["inputSchema"] = schema
+        };
+    }
+
+    private static JsonObject IntegerProperty(string description)
+    {
+        return new JsonObject
+        {
+            ["type"] = "integer",
+            ["description"] = description
+        };
+    }
+
+    private static JsonObject StringProperty(string description)
+    {
+        return new JsonObject
+        {
+            ["type"] = "string",
+            ["description"] = description
+        };
+    }
+
+    private static string ResultResponse(JsonElement id, JsonNode result)
+    {
+        var response = new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = JsonNode.Parse(id.GetRawText()),
+            ["result"] = result
+        };
+
+        return response.ToJsonString();
+    }
+
+    private static string ErrorResponse(JsonElement? id, int code, string message)
+    {
+        var response = new JsonObject
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = id is null ? null : JsonNode.Parse(id.Value.GetRawText()),
+            ["error"] = new JsonObject
+            {
+                ["code"] = code,
+                ["message"] = message
+            }
+        };
+
+        return response.ToJsonString();
+    }
+}
