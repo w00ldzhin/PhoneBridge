@@ -14,7 +14,9 @@ public sealed class AdbDeviceController : IDeviceController
     public async Task<IReadOnlyList<AndroidDevice>> GetDevicesAsync(
         CancellationToken cancellationToken = default)
     {
-        var result = await _runner.RunAsync(["devices"], cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(AdbTimeouts.Default);
+        var result = await _runner.RunAsync(["devices"], timeout.Token).ConfigureAwait(false);
         EnsureSuccess(result, "devices");
         return AdbDevicesParser.Parse(result.StdOut);
     }
@@ -78,9 +80,11 @@ public sealed class AdbDeviceController : IDeviceController
         CancellationToken cancellationToken = default)
     {
         var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(AdbTimeouts.ScreenCapture);
         var png = await _runner.RunBinaryAsync(
             ["-s", targetSerial, "exec-out", "screencap", "-p"],
-            cancellationToken).ConfigureAwait(false);
+            timeout.Token).ConfigureAwait(false);
 
         if (!png.AsSpan().StartsWith(PngSignature))
         {
@@ -96,17 +100,19 @@ public sealed class AdbDeviceController : IDeviceController
         CancellationToken cancellationToken = default)
     {
         var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(AdbTimeouts.UiTree);
 
         try
         {
             var dump = await _runner.RunAsync(
                 ["-s", targetSerial, "shell", "uiautomator", "dump", UiDumpPath],
-                cancellationToken).ConfigureAwait(false);
+                timeout.Token).ConfigureAwait(false);
             EnsureSuccess(dump, "uiautomator dump");
 
             var read = await _runner.RunAsync(
                 ["-s", targetSerial, "exec-out", "cat", UiDumpPath],
-                cancellationToken).ConfigureAwait(false);
+                timeout.Token).ConfigureAwait(false);
             EnsureSuccess(read, "read ui tree");
 
             if (!read.StdOut.TrimStart().StartsWith("<?xml", StringComparison.Ordinal))
