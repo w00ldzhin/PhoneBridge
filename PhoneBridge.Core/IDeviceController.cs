@@ -31,4 +31,9 @@ public interface IDeviceController
     Task<string> GetUiTreeAsync(
         string? serial,
         CancellationToken cancellationToken = default);
+
+    Task SendKeyEventAsync(
+        string? serial,
+        string keyEvent,
+        CancellationToken cancellationToken = default);
 }

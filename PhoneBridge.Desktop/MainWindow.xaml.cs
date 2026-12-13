@@ -14,18 +14,76 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        
+
         var controller = new AdbDeviceController(new AdbProcessRunner());
         var vm = new MainViewModel(controller);
         DataContext = vm;
-        
+
         Loaded += async (_, _) => await vm.InitializeAsync().ConfigureAwait(false);
+        PreviewKeyDown += Window_PreviewKeyDown;
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         ViewModel.Dispose();
     }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (ViewModel.SelectedDevice is null || ViewModel.CurrentScreen is null) return;
+
+        // Don't intercept if focused on text input
+        if (e.OriginalSource is System.Windows.Controls.TextBox) return;
+
+        var keyEvent = KeyToAdbKeyEvent(e.Key);
+        if (keyEvent is not null)
+        {
+            _ = SendKeyEventAsync(keyEvent);
+            e.Handled = true;
+        }
+    }
+
+    private async Task SendKeyEventAsync(string keyEvent)
+    {
+        try
+        {
+            await ViewModel.Controller.SendKeyEventAsync(ViewModel.SelectedDevice!.Serial, keyEvent, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch { }
+    }
+
+    private static string? KeyToAdbKeyEvent(Key key) => key switch
+    {
+        Key.Back => "KEYCODE_BACK",
+        Key.Home => "KEYCODE_HOME",
+        Key.Enter => "KEYCODE_ENTER",
+        Key.Escape => "KEYCODE_ESCAPE",
+        Key.Tab => "KEYCODE_TAB",
+        Key.Space => "KEYCODE_SPACE",
+        Key.Delete => "KEYCODE_DEL",
+        Key.Left => "KEYCODE_DPAD_LEFT",
+        Key.Right => "KEYCODE_DPAD_RIGHT",
+        Key.Up => "KEYCODE_DPAD_UP",
+        Key.Down => "KEYCODE_DPAD_DOWN",
+        Key.F1 => "KEYCODE_F1",
+        Key.F2 => "KEYCODE_F2",
+        Key.F3 => "KEYCODE_F3",
+        Key.F4 => "KEYCODE_F4",
+        Key.F5 => "KEYCODE_F5",
+        Key.F6 => "KEYCODE_F6",
+        Key.F7 => "KEYCODE_F7",
+        Key.F8 => "KEYCODE_F8",
+        Key.F9 => "KEYCODE_F9",
+        Key.F10 => "KEYCODE_F10",
+        Key.F11 => "KEYCODE_F11",
+        Key.F12 => "KEYCODE_F12",
+        Key.VolumeUp => "KEYCODE_VOLUME_UP",
+        Key.VolumeDown => "KEYCODE_VOLUME_DOWN",
+        Key.MediaPlayPause => "KEYCODE_MEDIA_PLAY_PAUSE",
+        Key.MediaNextTrack => "KEYCODE_MEDIA_NEXT",
+        Key.MediaPreviousTrack => "KEYCODE_MEDIA_PREVIOUS",
+        _ => null
+    };
 
     private void PreviewImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

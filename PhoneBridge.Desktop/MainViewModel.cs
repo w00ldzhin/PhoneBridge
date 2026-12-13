@@ -14,6 +14,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _previewTimer;
 
+    public IDeviceController Controller => _controller;
+
     private ObservableCollection<AndroidDevice> _devices = [];
     private AndroidDevice? _selectedDevice;
     private byte[]? _currentScreen;
@@ -31,7 +33,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _refreshTimer.Tick += async (_, _) => await LoadDevicesAsync().ConfigureAwait(false);
 
-        _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         _previewTimer.Tick += async (_, _) => await CapturePreviewAsync().ConfigureAwait(false);
 
         RefreshCommand = new AsyncRelayCommand(LoadDevicesAsync);
