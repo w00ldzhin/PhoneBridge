@@ -21,33 +21,7 @@ public sealed class AdbProcessRunner : IProcessRunner
         ArgumentNullException.ThrowIfNull(arguments);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var startInfo = new ProcessStartInfo(_adbPath)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = new Process { StartInfo = startInfo };
-        try
-        {
-            process.Start();
-        }
-        catch (Win32Exception ex)
-        {
-            throw new PhoneBridgeException(
-                $"Failed to start '{_adbPath}'. Check the adb.exe path and Android Platform Tools.",
-                ex);
-        }
-
+        using var process = StartProcess(arguments);
         var stdOutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var stdErrTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
@@ -65,6 +39,80 @@ public sealed class AdbProcessRunner : IProcessRunner
             TryKill(process);
             throw;
         }
+    }
+
+    public async Task<byte[]> RunBinaryAsync(
+        IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var process = StartProcess(arguments);
+        var stdOutTask = ReadAllBytesAsync(process.StandardOutput.BaseStream, cancellationToken);
+        var stdErrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+            var bytes = await stdOutTask.ConfigureAwait(false);
+            var stdErr = await stdErrTask.ConfigureAwait(false);
+
+            if (process.ExitCode != 0)
+            {
+                throw new PhoneBridgeException(
+                    $"adb command failed with exit code {process.ExitCode}: {stdErr.Trim()}");
+            }
+
+            return bytes;
+        }
+        catch (OperationCanceledException)
+        {
+            TryKill(process);
+            throw;
+        }
+    }
+
+    private Process StartProcess(IReadOnlyList<string> arguments)
+    {
+        var startInfo = new ProcessStartInfo(_adbPath)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        var process = new Process { StartInfo = startInfo };
+        try
+        {
+            process.Start();
+            return process;
+        }
+        catch (Win32Exception ex)
+        {
+            process.Dispose();
+            throw new PhoneBridgeException(
+                $"Failed to start '{_adbPath}'. Check the adb.exe path and Android Platform Tools.",
+                ex);
+        }
+    }
+
+    private static async Task<byte[]> ReadAllBytesAsync(
+        Stream stream,
+        CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        return buffer.ToArray();
     }
 
     private static void TryKill(Process process)
