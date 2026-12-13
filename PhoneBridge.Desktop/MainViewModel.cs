@@ -39,9 +39,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         RefreshCommand = new AsyncRelayCommand(LoadDevicesAsync);
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, () => SelectedDevice is not null);
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => SelectedDevice is not null);
-        ConnectWifiCommand = new AsyncRelayCommand(ConnectWifiAsync);
-        AutoConnectWifiCommand = new AsyncRelayCommand(AutoConnectWifiAsync);
-        ScanWifiCommand = new AsyncRelayCommand(ScanWifiAsync);
         PairWirelessCommand = new AsyncRelayCommand(PairWirelessAsync);
         SendTextUnicodeCommand = new AsyncRelayCommand(SendTextUnicodeAsync, () => SelectedDevice is not null);
         ShowDeviceInfoCommand = new AsyncRelayCommand(ShowDeviceInfoAsync, () => SelectedDevice is not null);
@@ -74,6 +71,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 ConnectCommand.NotifyCanExecuteChanged();
                 DisconnectCommand.NotifyCanExecuteChanged();
+                SendTextUnicodeCommand.NotifyCanExecuteChanged();
+                ShowDeviceInfoCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -99,9 +98,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand RefreshCommand { get; }
     public ICommand ConnectCommand { get; }
     public ICommand DisconnectCommand { get; }
-    public ICommand ConnectWifiCommand { get; }
-    public ICommand AutoConnectWifiCommand { get; }
-    public ICommand ScanWifiCommand { get; }
     public ICommand PairWirelessCommand { get; }
     public ICommand SendTextUnicodeCommand { get; }
     public ICommand ShowDeviceInfoCommand { get; }
@@ -163,245 +159,133 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         Status = "Disconnected";
     }
 
-    private async Task ConnectWifiAsync()
+    private async Task PairWirelessAsync()
     {
         var dialog = new System.Windows.Window
         {
-            Title = "Connect via Wi-Fi",
-            Width = 350,
-            Height = 180,
+            Title = "Wireless Debugging Pairing",
+            Width = 450,
+            Height = 280,
             WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
             Owner = System.Windows.Application.Current.MainWindow,
             ResizeMode = System.Windows.ResizeMode.NoResize,
             Content = new System.Windows.Controls.StackPanel
             {
-                Margin = new System.Windows.Thickness(15),
+                Margin = new System.Windows.Thickness(20),
                 Children =
                 {
-                    new System.Windows.Controls.TextBlock { Text = "Enter device IP:port (e.g. 192.168.1.100:5555)", Margin = new System.Windows.Thickness(0,0,0,5) },
-                    new System.Windows.Controls.TextBox { Name = "IpBox", Margin = new System.Windows.Thickness(0,0,0,10) },
+                    new System.Windows.Controls.TextBlock 
+                    { 
+                        Text = "On your phone: Settings > Developer options > Wireless debugging > Pair with pairing code\n\nEnter the IP:port and 6-digit code shown on your phone:",
+                        TextWrapping = System.Windows.TextWrapping.Wrap,
+                        Margin = new System.Windows.Thickness(0,0,0,15)
+                    },
+                    new System.Windows.Controls.StackPanel
+                    {
+                        Orientation = System.Windows.Controls.Orientation.Horizontal,
+                        Margin = new System.Windows.Thickness(0,0,0,10),
+                        Children =
+                        {
+                            new System.Windows.Controls.TextBlock { Text = "IP:port:", Width = 80, VerticalAlignment = System.Windows.VerticalAlignment.Center },
+                            new System.Windows.Controls.TextBox { Name = "IpPortBox", Width = 200, VerticalAlignment = System.Windows.VerticalAlignment.Center, ToolTip = "Example: 192.168.1.100:38201" }
+                        }
+                    },
+                    new System.Windows.Controls.StackPanel
+                    {
+                        Orientation = System.Windows.Controls.Orientation.Horizontal,
+                        Margin = new System.Windows.Thickness(0,0,0,15),
+                        Children =
+                        {
+                            new System.Windows.Controls.TextBlock { Text = "Pairing code:", Width = 80, VerticalAlignment = System.Windows.VerticalAlignment.Center },
+                            new System.Windows.Controls.TextBox { Name = "CodeBox", Width = 200, VerticalAlignment = System.Windows.VerticalAlignment.Center, MaxLength = 6, ToolTip = "6-digit code from phone" }
+                        }
+                    },
                     new System.Windows.Controls.Button
                     {
-                        Content = "Connect",
+                        Name = "PairButton",
+                        Content = "Pair & Connect",
                         HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-                        Padding = new System.Windows.Thickness(20, 5, 20, 5)
+                        Padding = new System.Windows.Thickness(20, 8, 20, 8)
                     }
                 }
             }
         };
 
-        var button = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.Button>().First();
-        var ipBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First();
+        var ipPortBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First(t => t.Name == "IpPortBox");
+        var codeBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First(t => t.Name == "CodeBox");
+        var pairButton = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.Button>().First();
 
-        bool connected = false;
-        button.Click += async (_, _) =>
+        pairButton.Click += async (_, _) =>
         {
-            var input = ipBox.Text.Trim();
-            if (string.IsNullOrEmpty(input)) return;
+            var ipPort = ipPortBox.Text.Trim();
+            var code = codeBox.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(ipPort) || string.IsNullOrWhiteSpace(code))
+            {
+                Status = "Please enter both IP:port and pairing code";
+                return;
+            }
+
+            if (!ipPort.Contains(':'))
+            {
+                Status = "IP:port format required (e.g. 192.168.1.100:38201)";
+                return;
+            }
+
+            var parts = ipPort.Split(':');
+            if (!int.TryParse(parts[1], out var port))
+            {
+                Status = "Invalid port number";
+                return;
+            }
+
+            var ip = parts[0];
+
+            if (code.Length != 6 || !code.All(char.IsDigit))
+            {
+                Status = "Pairing code must be 6 digits";
+                return;
+            }
 
             dialog.IsEnabled = false;
-            button.Content = "Connecting...";
+            pairButton.Content = "Pairing...";
 
             try
             {
-                var runner = new AdbProcessRunner();
-                var result = await runner.RunAsync(["connect", input], _cts.Token).ConfigureAwait(false);
-                if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                Status = $"Pairing with {ip}:{port}...";
+                var success = await _controller.PairWirelessAsync(ip, port, code, _cts.Token).ConfigureAwait(false);
+                
+                if (success)
                 {
-                    connected = true;
+                    Status = "Paired and connected successfully!";
                     await LoadDevicesAsync().ConfigureAwait(false);
-                    dialog.Close();
-                }
-                else
-                {
-                    Status = $"Wi-Fi connect failed: {result.StdOut}";
-                }
-            }
-            catch (Exception ex)
-            {
-                Status = $"Wi-Fi connect error: {ex.Message}";
-            }
-            finally
-            {
-                dialog.IsEnabled = true;
-                button.Content = "Connect";
-            }
-        };
-
-        dialog.ShowDialog();
-
-        if (connected && SelectedDevice is not null)
-        {
-            await ConnectAsync().ConfigureAwait(false);
-        }
-    }
-
-    private async Task AutoConnectWifiAsync()
-    {
-        Status = "Scanning for Wi-Fi devices...";
-        
-        // Common hotspot IPs
-        var commonIps = new[]
-        {
-            "192.168.43.1",    // Android default hotspot
-            "192.168.1.1",
-            "192.168.0.1",
-            "10.0.0.1",
-            "172.20.10.1"      // iOS hotspot
-        };
-
-        var runner = new AdbProcessRunner();
-        
-        foreach (var ip in commonIps)
-        {
-            try
-            {
-                Status = $"Trying {ip}:5555...";
-                var result = await runner.RunAsync(["connect", $"{ip}:5555"], _cts.Token).ConfigureAwait(false);
-                if (result.IsSuccess && result.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
-                {
-                    await LoadDevicesAsync().ConfigureAwait(false);
+                    
                     var device = Devices.FirstOrDefault(d => d.Serial.StartsWith(ip));
                     if (device is not null)
                     {
                         SelectedDevice = device;
                         await ConnectAsync().ConfigureAwait(false);
-                        Status = $"Auto-connected to {ip}";
-                        return;
                     }
-                }
-            }
-            catch { }
-        }
-
-        // Scan local subnet for port 5555
-        var localIp = GetLocalIpAddress();
-        if (!string.IsNullOrEmpty(localIp))
-        {
-            var parts = localIp.Split('.');
-            if (parts.Length == 4)
-            {
-                var baseIp = $"{parts[0]}.{parts[1]}.{parts[2]}";
-                Status = $"Scanning subnet {baseIp}.x...";
-                
-                var tasks = new List<Task>();
-                for (int i = 1; i < 255; i++)
-                {
-                    var testIp = $"{baseIp}.{i}";
-                    if (testIp == localIp) continue;
                     
-                    tasks.Add(Task.Run(async () =>
-                    {
-                        try
-                        {
-                            var r = await runner.RunAsync(["connect", $"{testIp}:5555"], CancellationToken.None).ConfigureAwait(false);
-                            if (r.IsSuccess && r.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase))
-                            {
-                                await System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
-                                {
-                                    await LoadDevicesAsync().ConfigureAwait(false);
-                                    var d = Devices.FirstOrDefault(dev => dev.Serial.StartsWith(testIp));
-                                    if (d is not null)
-                                    {
-                                        SelectedDevice = d;
-                                        await ConnectAsync().ConfigureAwait(false);
-                                        Status = $"Auto-connected to {testIp}";
-                                    }
-                                });
-                            }
-                        }
-                        catch { }
-                    }));
+                    dialog.Close();
                 }
-                
-                await Task.WhenAll(tasks).ConfigureAwait(false);
+                else
+                {
+                    Status = "Pairing failed. Check code and try again.";
+                }
             }
-        }
-
-        Status = "Wi-Fi scan complete";
-    }
-
-    private static string? GetLocalIpAddress()
-    {
-        try
-        {
-            var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
-            foreach (var ip in host.AddressList)
+            catch (Exception ex)
             {
-                if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                {
-                    return ip.ToString();
-                }
+                Status = $"Pairing error: {ex.Message}";
             }
-        }
-        catch { }
-        return null;
-    }
+            finally
+            {
+                dialog.IsEnabled = true;
+                pairButton.Content = "Pair & Connect";
+            }
+        };
 
-    public async Task TapAsync(int x, int y)
-    {
-        if (SelectedDevice is null) return;
-        await _controller.TapAsync(SelectedDevice.Serial, x, y, _cts.Token).ConfigureAwait(false);
-    }
-
-    public async Task SwipeAsync(int x1, int y1, int x2, int y2, int durationMs = 300)
-    {
-        if (SelectedDevice is null) return;
-        await _controller.SwipeAsync(SelectedDevice.Serial, x1, y1, x2, y2, durationMs, _cts.Token).ConfigureAwait(false);
-    }
-
-    private void StopPreview()
-    {
-        _previewTimer.Stop();
-        IsPreviewRunning = false;
-        Status = "Preview stopped";
-    }
-
-    private async Task CapturePreviewAsync()
-    {
-        if (SelectedDevice is null) return;
-
-        try
-        {
-            var screen = await _controller.CaptureScreenAsync(SelectedDevice.Serial, _cts.Token).ConfigureAwait(false);
-            CurrentScreen = screen;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception)
-        {
-            StopPreview();
-        }
-    }
-
-    private void CopyMcpConfig()
-    {
-        try
-        {
-            var exePath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
-            var exeDir = System.IO.Path.GetDirectoryName(exePath);
-            var serverExe = System.IO.Path.Combine(exeDir!, "PhoneBridge.MCPServer.exe");
-            var fallback = System.IO.Path.Combine(exeDir!, "PhoneBridge.MCPServer.dll");
-
-            var config = $$"""
-                {
-                  "mcpServers": {
-                    "phonebridge": {
-                      "command": "{{(System.IO.File.Exists(serverExe) ? serverExe.Replace("\\", "\\\\") : "dotnet")}}",
-                      "args": {{(System.IO.File.Exists(serverExe) ? "[]" : $"[\"run\", \"--project\", \"{fallback.Replace("\\", "\\\\")}\"]")}}
-                    }
-                  }
-                }
-                """;
-
-            System.Windows.Clipboard.SetText(config);
-            Status = "MCP config copied to clipboard";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Copy failed: {ex.Message}";
-        }
+        dialog.ShowDialog();
     }
 
     private async Task SendTextUnicodeAsync()
@@ -530,181 +414,70 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         return grid;
     }
 
-    private async Task ScanWifiAsync()
+    public async Task TapAsync(int x, int y)
     {
+        if (SelectedDevice is null) return;
+        await _controller.TapAsync(SelectedDevice.Serial, x, y, _cts.Token).ConfigureAwait(false);
+    }
+
+    public async Task SwipeAsync(int x1, int y1, int x2, int y2, int durationMs = 300)
+    {
+        if (SelectedDevice is null) return;
+        await _controller.SwipeAsync(SelectedDevice.Serial, x1, y1, x2, y2, durationMs, _cts.Token).ConfigureAwait(false);
+    }
+
+    private void StopPreview()
+    {
+        _previewTimer.Stop();
+        IsPreviewRunning = false;
+        Status = "Preview stopped";
+    }
+
+    private async Task CapturePreviewAsync()
+    {
+        if (SelectedDevice is null) return;
+
         try
         {
-            Status = "Scanning Wi-Fi network for devices...";
-            var devices = await _controller.ScanWifiDevicesAsync(_cts.Token).ConfigureAwait(false);
-            
-            if (devices.Count == 0)
-            {
-                Status = "No Wi-Fi devices found on port 5555";
-                return;
-            }
-
-            // Show simple dialog with list of devices
-            var deviceList = string.Join("\n", devices.Select(d => $"{d.DisplayName} - {(d.IsAuthorized ? "Authorized" : "Unauthorized")}"));
-            
-            var dialog = new System.Windows.Window
-            {
-                Title = "Wi-Fi Devices Found",
-                Width = 500,
-                Height = 400,
-                WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
-                Owner = System.Windows.Application.Current.MainWindow,
-                ResizeMode = System.Windows.ResizeMode.NoResize,
-                Content = new System.Windows.Controls.TextBox
-                {
-                    Text = deviceList,
-                    IsReadOnly = true,
-                    VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
-                    HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
-                    Margin = new System.Windows.Thickness(10),
-                    FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-                    FontSize = 12
-                }
-            };
-
-            dialog.ShowDialog();
-            
-            // If user wants to connect, they can use Connect Wi-Fi button with the IP
-            Status = $"Found {devices.Count} Wi-Fi device(s). Use 'Connect Wi-Fi' to connect.";
+            var screen = await _controller.CaptureScreenAsync(SelectedDevice.Serial, _cts.Token).ConfigureAwait(false);
+            CurrentScreen = screen;
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
         {
-            Status = $"Wi-Fi scan failed: {ex.Message}";
+        }
+        catch (Exception)
+        {
+            StopPreview();
         }
     }
 
-    private async Task PairWirelessAsync()
+    private void CopyMcpConfig()
     {
-        var dialog = new System.Windows.Window
+        try
         {
-            Title = "Wireless Debugging Pairing",
-            Width = 450,
-            Height = 280,
-            WindowStartupLocation = System.Windows.WindowStartupLocation.CenterOwner,
-            Owner = System.Windows.Application.Current.MainWindow,
-            ResizeMode = System.Windows.ResizeMode.NoResize,
-            Content = new System.Windows.Controls.StackPanel
-            {
-                Margin = new System.Windows.Thickness(20),
-                Children =
+            var exePath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
+            var exeDir = System.IO.Path.GetDirectoryName(exePath);
+            var serverExe = System.IO.Path.Combine(exeDir!, "PhoneBridge.MCPServer.exe");
+            var fallback = System.IO.Path.Combine(exeDir!, "PhoneBridge.MCPServer.dll");
+
+            var config = $$"""
                 {
-                    new System.Windows.Controls.TextBlock 
-                    { 
-                        Text = "On your phone: Settings > Developer options > Wireless debugging > Pair with pairing code\n\nEnter the IP:port and 6-digit code shown on your phone:",
-                        TextWrapping = System.Windows.TextWrapping.Wrap,
-                        Margin = new System.Windows.Thickness(0,0,0,15)
-                    },
-                    new System.Windows.Controls.StackPanel
-                    {
-                        Orientation = System.Windows.Controls.Orientation.Horizontal,
-                        Margin = new System.Windows.Thickness(0,0,0,10),
-                        Children =
-                        {
-                            new System.Windows.Controls.TextBlock { Text = "IP:port:", Width = 80, VerticalAlignment = System.Windows.VerticalAlignment.Center },
-                            new System.Windows.Controls.TextBox { Name = "IpPortBox", Width = 200, VerticalAlignment = System.Windows.VerticalAlignment.Center, ToolTip = "Example: 192.168.1.100:38201" }
-                        }
-                    },
-                    new System.Windows.Controls.StackPanel
-                    {
-                        Orientation = System.Windows.Controls.Orientation.Horizontal,
-                        Margin = new System.Windows.Thickness(0,0,0,15),
-                        Children =
-                        {
-                            new System.Windows.Controls.TextBlock { Text = "Pairing code:", Width = 80, VerticalAlignment = System.Windows.VerticalAlignment.Center },
-                            new System.Windows.Controls.TextBox { Name = "CodeBox", Width = 200, VerticalAlignment = System.Windows.VerticalAlignment.Center, MaxLength = 6, ToolTip = "6-digit code from phone" }
-                        }
-                    },
-                    new System.Windows.Controls.Button
-                    {
-                        Name = "PairButton",
-                        Content = "Pair & Connect",
-                        HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-                        Padding = new System.Windows.Thickness(20, 8, 20, 8)
+                  "mcpServers": {
+                    "phonebridge": {
+                      "command": "{{(System.IO.File.Exists(serverExe) ? serverExe.Replace("\\", "\\\\") : "dotnet")}}",
+                      "args": {{(System.IO.File.Exists(serverExe) ? "[]" : $"[\"run\", \"--project\", \"{fallback.Replace("\\", "\\\\")}\"]")}}
                     }
+                  }
                 }
-            }
-        };
+                """;
 
-        var ipPortBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First(t => t.Name == "IpPortBox");
-        var codeBox = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.TextBox>().First(t => t.Name == "CodeBox");
-        var pairButton = ((System.Windows.Controls.StackPanel)dialog.Content).Children.OfType<System.Windows.Controls.Button>().First();
-
-        pairButton.Click += async (_, _) =>
+            System.Windows.Clipboard.SetText(config);
+            Status = "MCP config copied to clipboard";
+        }
+        catch (Exception ex)
         {
-            var ipPort = ipPortBox.Text.Trim();
-            var code = codeBox.Text.Trim();
-
-            if (string.IsNullOrWhiteSpace(ipPort) || string.IsNullOrWhiteSpace(code))
-            {
-                Status = "Please enter both IP:port and pairing code";
-                return;
-            }
-
-            if (!ipPort.Contains(':'))
-            {
-                Status = "IP:port format required (e.g. 192.168.1.100:38201)";
-                return;
-            }
-
-            var parts = ipPort.Split(':');
-            if (!int.TryParse(parts[1], out var port))
-            {
-                Status = "Invalid port number";
-                return;
-            }
-
-            var ip = parts[0];
-
-            if (code.Length != 6 || !code.All(char.IsDigit))
-            {
-                Status = "Pairing code must be 6 digits";
-                return;
-            }
-
-            dialog.IsEnabled = false;
-            pairButton.Content = "Pairing...";
-
-            try
-            {
-                Status = $"Pairing with {ip}:{port}...";
-                var success = await _controller.PairWirelessAsync(ip, port, code, _cts.Token).ConfigureAwait(false);
-                
-                if (success)
-                {
-                    Status = "Paired and connected successfully!";
-                    await LoadDevicesAsync().ConfigureAwait(false);
-                    
-                    // Auto-select the newly connected device
-                    var device = Devices.FirstOrDefault(d => d.Serial.StartsWith(ip));
-                    if (device is not null)
-                    {
-                        SelectedDevice = device;
-                        await ConnectAsync().ConfigureAwait(false);
-                    }
-                    
-                    dialog.Close();
-                }
-                else
-                {
-                    Status = "Pairing failed. Check code and try again.";
-                }
-            }
-            catch (Exception ex)
-            {
-                Status = $"Pairing error: {ex.Message}";
-            }
-            finally
-            {
-                dialog.IsEnabled = true;
-                pairButton.Content = "Pair & Connect";
-            }
-        };
-
-        dialog.ShowDialog();
+            Status = $"Copy failed: {ex.Message}";
+        }
     }
 
     public void Dispose()
