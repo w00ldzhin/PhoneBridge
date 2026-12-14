@@ -1,6 +1,6 @@
 namespace PhoneBridge.Core;
 
-public sealed class QrPairingServer : IDisposable
+public sealed class QrPairingServer : IQrPairingSession
 {
     private const string PairingServiceType = "_adb-tls-pairing._tcp";
     private const string ConnectServiceType = "_adb-tls-connect._tcp";
