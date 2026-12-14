@@ -100,6 +100,10 @@ public sealed class McpProtocol
             {
                 "phone_devices" => await _tools.DevicesAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_pair_qr" => await _tools.PairQrAsync(cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_pair_code" => await _tools.PairCodeAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_tap" => await _tools.TapAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_swipe" => await _tools.SwipeAsync(arguments, cancellationToken)
@@ -150,6 +154,22 @@ public sealed class McpProtocol
                 "phone_devices",
                 "List Android devices connected via adb.",
                 new JsonObject()),
+            CreateTool(
+                "phone_pair_qr",
+                "Create and display a QR code to pair an Android device over wireless debugging.",
+                new JsonObject()),
+            CreateTool(
+                "phone_pair_code",
+                "Pair an Android device using its wireless debugging IP, port, and six-digit code.",
+                new JsonObject
+                {
+                    ["ip"] = StringProperty("Device IP address."),
+                    ["port"] = IntegerProperty("Wireless debugging pairing port."),
+                    ["code"] = StringProperty("Six-digit pairing code.")
+                },
+                "ip",
+                "port",
+                "code"),
             CreateTool(
                 "phone_tap",
                 "Tap the screen at the given device pixel coordinates.",

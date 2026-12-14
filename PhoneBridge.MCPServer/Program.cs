@@ -16,7 +16,8 @@ internal static class Program
 
         var adbPath = Environment.GetEnvironmentVariable("PHONEBRIDGE_ADB_PATH") ?? "adb";
         var controller = new AdbDeviceController(new AdbProcessRunner(adbPath));
-        var protocol = new McpProtocol(new PhoneTools(controller));
+        using var tools = new PhoneTools(controller);
+        var protocol = new McpProtocol(tools);
 
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         using var input = new StreamReader(Console.OpenStandardInput(), encoding);

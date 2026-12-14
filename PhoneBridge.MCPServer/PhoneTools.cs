@@ -1,16 +1,113 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Diagnostics;
 using PhoneBridge.Core;
 
 namespace PhoneBridge.MCPServer;
 
-public sealed class PhoneTools
+public sealed class PhoneTools : IDisposable
 {
     private readonly IDeviceController _controller;
+    private readonly Action<string> _openFile;
+    private QrPairingServer? _qrServer;
+    private CancellationTokenSource? _qrLifetime;
+    private bool _disposed;
 
-    public PhoneTools(IDeviceController controller)
+    public PhoneTools(IDeviceController controller, Action<string>? openFile = null)
     {
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
+        _openFile = openFile ?? (path => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
+    }
+
+    public async Task<ToolResult> PairQrAsync(CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        StopQrServer();
+
+        var server = new QrPairingServer(_controller);
+        _qrServer = server;
+        server.OnPaired += OnQrPaired;
+        server.OnStatusChanged += OnQrStatusChanged;
+        _qrLifetime = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        _ = ExpireQrServerAsync(server);
+
+        try
+        {
+            await server.StartAsync(_qrLifetime.Token).ConfigureAwait(false);
+            var filePath = Path.Combine(Path.GetTempPath(), "phonebridge_qr.png");
+            await File.WriteAllBytesAsync(filePath, server.GetQrCodePngBytes(), cancellationToken).ConfigureAwait(false);
+            _openFile(filePath);
+            return ToolResult.Text(
+                $"QR code saved to {filePath} and opened. On your phone, go to Settings → Developer options → Wireless debugging → Pair device with QR code and scan it.");
+        }
+        catch
+        {
+            StopQrServer();
+            throw;
+        }
+    }
+
+    public async Task<ToolResult> PairCodeAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var ip = RequiredString(arguments, "ip");
+        var port = RequiredInt(arguments, "port");
+        var code = RequiredString(arguments, "code");
+        _qrServer ??= new QrPairingServer(_controller);
+
+        var paired = await _qrServer.PairWithCodeAsync(ip, port, code, cancellationToken).ConfigureAwait(false);
+        if (paired)
+        {
+            StopQrServer();
+            return ToolResult.Text($"Successfully paired and connected to {ip}:{port}.");
+        }
+
+        return ToolResult.Text($"Pairing failed for {ip}:{port}. Check the pairing code and try again.", true);
+    }
+
+    private void OnQrPaired() => StopQrServer();
+
+    private async Task ExpireQrServerAsync(QrPairingServer server)
+    {
+        await Task.Delay(TimeSpan.FromMinutes(3)).ConfigureAwait(false);
+        if (ReferenceEquals(_qrServer, server))
+        {
+            StopQrServer();
+        }
+    }
+
+    private void OnQrStatusChanged(string status)
+    {
+        if (status.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+            status.Contains("failed", StringComparison.OrdinalIgnoreCase))
+        {
+            StopQrServer();
+        }
+    }
+
+    private void StopQrServer()
+    {
+        var server = _qrServer;
+        _qrServer = null;
+        if (server is not null)
+        {
+            server.OnPaired -= OnQrPaired;
+            server.OnStatusChanged -= OnQrStatusChanged;
+            server.Dispose();
+        }
+
+        _qrLifetime?.Cancel();
+        _qrLifetime?.Dispose();
+        _qrLifetime = null;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        StopQrServer();
     }
 
     public async Task<ToolResult> DevicesAsync(
