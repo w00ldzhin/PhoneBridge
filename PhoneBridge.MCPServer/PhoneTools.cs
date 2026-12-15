@@ -364,8 +364,18 @@ public sealed class PhoneTools : IDisposable
         CancellationToken cancellationToken)
     {
         var serial = OptionalString(arguments, "serial");
+        var contains = OptionalString(arguments, "contains");
         var xml = await _controller.GetUiTreeAsync(serial, cancellationToken).ConfigureAwait(false);
-        return ToolResult.Text(xml);
+        if (contains is null)
+        {
+            return ToolResult.Text(xml);
+        }
+
+        var lines = UiTreeParser.Compact(xml, contains);
+        return ToolResult.Text(
+            lines.Count == 0
+                ? $"No nodes containing '{contains}'."
+                : string.Join("\n", lines));
     }
 
     private static string StateText(DeviceState state) => state switch

@@ -323,9 +323,10 @@ public sealed class McpProtocol
                 }),
             CreateTool(
                 "phone_ui_tree",
-                "Dump the current uiautomator hierarchy as XML.",
+                "Dump the current uiautomator hierarchy as XML, or compact matching lines with the contains filter.",
                 new JsonObject
                 {
+                    ["contains"] = StringProperty("Optional case-insensitive substring filter; when set, only matching nodes are returned as compact lines."),
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 })
         };

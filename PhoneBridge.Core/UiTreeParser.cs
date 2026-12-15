@@ -5,6 +5,59 @@ namespace PhoneBridge.Core;
 
 public static class UiTreeParser
 {
+    public static IReadOnlyList<string> Compact(string uiTreeXml, string contains)
+    {
+        var lines = new List<string>();
+        if (string.IsNullOrWhiteSpace(uiTreeXml) || string.IsNullOrWhiteSpace(contains))
+        {
+            return lines;
+        }
+
+        XDocument document;
+        try
+        {
+            document = XDocument.Parse(uiTreeXml);
+        }
+        catch (Exception)
+        {
+            return lines;
+        }
+
+        foreach (var node in document.Descendants("node"))
+        {
+            var text = node.Attribute("text")?.Value;
+            var description = node.Attribute("content-desc")?.Value;
+            if (!TextContains(text, contains) && !TextContains(description, contains))
+            {
+                continue;
+            }
+
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                parts.Add(text);
+            }
+
+            if (!string.IsNullOrWhiteSpace(description) && description != text)
+            {
+                parts.Add(description);
+            }
+
+            var bounds = node.Attribute("bounds")?.Value;
+            if (!string.IsNullOrWhiteSpace(bounds))
+            {
+                parts.Add(bounds);
+            }
+
+            lines.Add(string.Join(" | ", parts));
+        }
+
+        return lines;
+    }
+
+    private static bool TextContains(string? value, string contains) =>
+        value is not null && value.Contains(contains, StringComparison.OrdinalIgnoreCase);
+
     public static bool TryFindCenter(string uiTreeXml, string match, out int x, out int y)
     {
         x = 0;
