@@ -100,6 +100,8 @@ public sealed class McpProtocol
             {
                 "phone_devices" => await _tools.DevicesAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_device_info" => await _tools.DeviceInfoAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_pair_qr" => await _tools.PairQrAsync(cancellationToken)
                     .ConfigureAwait(false),
                 "phone_pair_code" => await _tools.PairCodeAsync(arguments, cancellationToken)
@@ -166,6 +168,13 @@ public sealed class McpProtocol
     {
         var tools = new JsonArray
         {
+            CreateTool(
+                "phone_device_info",
+                "Show device model, brand, Android version, battery level, and IP address.",
+                new JsonObject
+                {
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
             CreateTool(
                 "phone_devices",
                 "List Android devices connected via adb.",

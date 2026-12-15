@@ -127,6 +127,24 @@ public sealed class PhoneTools : IDisposable
             devices.Select(device => $"{device.Serial} - {StateText(device.State)}")));
     }
 
+    public async Task<ToolResult> DeviceInfoAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var info = await _controller.GetDeviceInfoAsync(serial, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text(string.Join(
+            "\n",
+            $"Serial: {info.Serial}",
+            $"Model: {info.Model}",
+            $"Brand: {info.Brand}",
+            $"Manufacturer: {info.Manufacturer}",
+            $"Android {info.AndroidVersion} (SDK {info.SdkVersion})",
+            $"Resolution: {info.ScreenResolution}",
+            $"Battery: {info.BatteryLevel}",
+            $"IP: {info.IpAddress}"));
+    }
+
     public async Task<ToolResult> TapAsync(
         JsonElement arguments,
         CancellationToken cancellationToken)
