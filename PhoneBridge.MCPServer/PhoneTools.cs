@@ -7,6 +7,8 @@ namespace PhoneBridge.MCPServer;
 
 public sealed class PhoneTools : IDisposable
 {
+    private static readonly string[] AllowedKeyEvents = ["HOME", "BACK", "ENTER", "APP_SWITCH"];
+
     private readonly IDeviceController _controller;
     private readonly Action<string> _openFile;
     private QrPairingServer? _qrServer;
@@ -174,6 +176,23 @@ public sealed class PhoneTools : IDisposable
 
         await _controller.SendTextUnicodeAsync(serial, text, cancellationToken).ConfigureAwait(false);
         return ToolResult.Text("OK: unicode text");
+    }
+
+    public async Task<ToolResult> KeyAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var key = RequiredString(arguments, "key");
+        var normalized = key.Trim().ToUpperInvariant();
+        if (!AllowedKeyEvents.Contains(normalized, StringComparer.Ordinal))
+        {
+            throw new PhoneBridgeException(
+                $"Unsupported key '{key}'. Allowed keys: {string.Join(", ", AllowedKeyEvents)}.");
+        }
+
+        await _controller.SendKeyEventAsync(serial, normalized, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: key {normalized}");
     }
 
     public async Task<ToolResult> ScreenAsync(

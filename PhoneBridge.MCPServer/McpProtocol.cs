@@ -110,6 +110,8 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_text" => await _tools.TextAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_key" => await _tools.KeyAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_text_unicode" => await _tools.TextUnicodeAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_screen" => await _tools.ScreenAsync(arguments, cancellationToken)
@@ -217,6 +219,15 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "text"),
+            CreateTool(
+                "phone_key",
+                "Send a whitelisted key event: HOME, BACK, ENTER, or APP_SWITCH.",
+                new JsonObject
+                {
+                    ["key"] = StringProperty("Key event name. One of: HOME, BACK, ENTER, APP_SWITCH."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "key"),
             CreateTool(
                 "phone_screen",
                 "Capture the current screen as a PNG image.",
