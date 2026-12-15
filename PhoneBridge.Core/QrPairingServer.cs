@@ -14,7 +14,6 @@ public sealed class QrPairingServer : IQrPairingSession
 
     private CancellationTokenSource? _cts;
     private MdnsServiceResponse? _pairingEndpoint;
-    private MdnsServiceResponse? _connectEndpoint;
     private bool _pairingStarted;
 
     public event Action<string>? OnStatusChanged;
@@ -69,12 +68,6 @@ public sealed class QrPairingServer : IQrPairingSession
             return;
         }
 
-        if (response.ServiceType.Equals(ConnectServiceType, StringComparison.OrdinalIgnoreCase))
-        {
-            _connectEndpoint = response;
-            return;
-        }
-
         if (_pairingStarted)
         {
             return;
@@ -119,24 +112,17 @@ public sealed class QrPairingServer : IQrPairingSession
 
             OnStatusChanged?.Invoke("Paired. Waiting for connection endpoint...");
 
-            var connect = await WaitForConnectEndpointAsync(pairing.Address).ConfigureAwait(false);
-            var connectAddress = connect.Address.ToString();
-
-            var connectOutput = await _controller.SendRawAdbCommandAsync(
-                "connect",
-                [$"{connectAddress}:{connect.Port}"],
-                GetToken()).ConfigureAwait(false);
-
-            if (!connectOutput.Contains("connected", StringComparison.OrdinalIgnoreCase))
+            if (await ConnectAfterPairingAsync(address, GetToken()).ConfigureAwait(false))
+            {
+                OnStatusChanged?.Invoke($"Paired and connected to {address}.");
+                OnPaired?.Invoke();
+                _pairingTcs.TrySetResult(true);
+            }
+            else
             {
                 OnStatusChanged?.Invoke("Connection failed after pairing.");
                 _pairingTcs.TrySetResult(false);
-                return;
             }
-
-            OnStatusChanged?.Invoke($"Paired and connected to {connectAddress}:{connect.Port}.");
-            OnPaired?.Invoke();
-            _pairingTcs.TrySetResult(true);
         }
         catch (OperationCanceledException)
         {
@@ -149,31 +135,40 @@ public sealed class QrPairingServer : IQrPairingSession
         }
     }
 
-    private async Task<MdnsServiceResponse> WaitForConnectEndpointAsync(
-        System.Net.IPAddress address)
+    // The phone re-advertises a fresh _adb-tls-connect port right after pairing,
+    // so the port is resolved from live mdns state with retries instead of from
+    // a browser event that may carry the stale pre-pairing port.
+    private async Task<bool> ConnectAfterPairingAsync(
+        string address,
+        CancellationToken cancellationToken)
     {
-        var existing = Volatile.Read(ref _connectEndpoint);
-        if (existing is not null && existing.Address.Equals(address))
+        for (var attempt = 0; attempt < 6; attempt++)
         {
-            return existing;
-        }
-
-        var tcs = new TaskCompletionSource<MdnsServiceResponse>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var token = GetToken();
-
-        while (!token.IsCancellationRequested)
-        {
-            existing = Volatile.Read(ref _connectEndpoint);
-            if (existing is not null && existing.Address.Equals(address))
+            if (cancellationToken.IsCancellationRequested)
             {
-                return existing;
+                return false;
             }
 
-            await Task.Delay(200, token).ConfigureAwait(false);
+            var mdnsOutput = await _controller.SendRawAdbCommandAsync(
+                "mdns",
+                ["services"],
+                cancellationToken).ConfigureAwait(false);
+            if (AdbMdnsServicesParser.TryParseConnectPort(mdnsOutput, address, out var port))
+            {
+                var connectOutput = await _controller.SendRawAdbCommandAsync(
+                    "connect",
+                    [$"{address}:{port}"],
+                    cancellationToken).ConfigureAwait(false);
+                if (connectOutput.Contains("connected", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            await Task.Delay(700, cancellationToken).ConfigureAwait(false);
         }
 
-        throw new OperationCanceledException(token);
+        return false;
     }
 
     public async Task<bool> PairWithCodeAsync(
