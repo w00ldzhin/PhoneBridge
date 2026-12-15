@@ -64,7 +64,18 @@ public sealed class QrPairingServer : IQrPairingSession
 
     private void OnServiceDiscovered(object? sender, MdnsServiceResponse response)
     {
-        if (!IsRunning || _pairingStarted)
+        if (!IsRunning)
+        {
+            return;
+        }
+
+        if (response.ServiceType.Equals(ConnectServiceType, StringComparison.OrdinalIgnoreCase))
+        {
+            _connectEndpoint = response;
+            return;
+        }
+
+        if (_pairingStarted)
         {
             return;
         }
@@ -84,10 +95,6 @@ public sealed class QrPairingServer : IQrPairingSession
 
             _pairingEndpoint = response;
             _ = PairWithEndpointAsync(response);
-        }
-        else if (response.ServiceType.Equals(ConnectServiceType, StringComparison.OrdinalIgnoreCase))
-        {
-            _connectEndpoint = response;
         }
     }
 
