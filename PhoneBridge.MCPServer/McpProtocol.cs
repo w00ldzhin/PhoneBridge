@@ -112,6 +112,10 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_key" => await _tools.KeyAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_tap_text" => await _tools.TapTextAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_wait_for" => await _tools.WaitForTextAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_text_unicode" => await _tools.TextUnicodeAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_screen" => await _tools.ScreenAsync(arguments, cancellationToken)
@@ -228,6 +232,25 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "key"),
+            CreateTool(
+                "phone_tap_text",
+                "Tap the center of the first element whose text or content description matches exactly.",
+                new JsonObject
+                {
+                    ["text"] = StringProperty("Exact element text or content description to tap."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "text"),
+            CreateTool(
+                "phone_wait_for",
+                "Wait until an element with the given text or content description appears in the UI tree.",
+                new JsonObject
+                {
+                    ["text"] = StringProperty("Exact element text or content description to wait for."),
+                    ["timeoutMs"] = IntegerProperty("Maximum time to wait in milliseconds. Default 10000."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "text"),
             CreateTool(
                 "phone_screen",
                 "Capture the current screen as a PNG image.",

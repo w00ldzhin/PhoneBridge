@@ -195,6 +195,52 @@ public sealed class PhoneTools : IDisposable
         return ToolResult.Text($"OK: key {normalized}");
     }
 
+    public async Task<ToolResult> TapTextAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var text = RequiredString(arguments, "text");
+        var xml = await _controller.GetUiTreeAsync(serial, cancellationToken).ConfigureAwait(false);
+        if (!UiTreeParser.TryFindCenter(xml, text, out var x, out var y))
+        {
+            return ToolResult.Text($"No element with text or description '{text}' found.", true);
+        }
+
+        await _controller.TapAsync(serial, x, y, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: tapped '{text}' at {x},{y}");
+    }
+
+    public async Task<ToolResult> WaitForTextAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var text = RequiredString(arguments, "text");
+        var timeoutMs = OptionalInt(arguments, "timeoutMs", 10_000);
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(timeoutMs);
+        try
+        {
+            while (true)
+            {
+                var xml = await _controller.GetUiTreeAsync(serial, timeout.Token).ConfigureAwait(false);
+                if (UiTreeParser.TryFindCenter(xml, text, out _, out _))
+                {
+                    return ToolResult.Text($"OK: element '{text}' found.");
+                }
+
+                await Task.Delay(500, timeout.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ToolResult.Text($"Element '{text}' not found within {timeoutMs} ms.", true);
+        }
+    }
+
     public async Task<ToolResult> ScreenAsync(
         JsonElement arguments,
         CancellationToken cancellationToken)
