@@ -110,6 +110,8 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_text" => await _tools.TextAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_text_unicode" => await _tools.TextUnicodeAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_screen" => await _tools.ScreenAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_ui_tree" => await _tools.UiTreeAsync(arguments, cancellationToken)
@@ -200,6 +202,15 @@ public sealed class McpProtocol
             CreateTool(
                 "phone_text",
                 "Type text into the focused input field.",
+                new JsonObject
+                {
+                    ["text"] = StringProperty("Text to type."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "text"),
+            CreateTool(
+                "phone_text_unicode",
+                "Type text into the focused input field using the unicode input method, preserving Cyrillic and other non-ASCII characters.",
                 new JsonObject
                 {
                     ["text"] = StringProperty("Text to type."),

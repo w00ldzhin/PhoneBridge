@@ -165,6 +165,17 @@ public sealed class PhoneTools : IDisposable
         return ToolResult.Text("OK: text");
     }
 
+    public async Task<ToolResult> TextUnicodeAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var text = RequiredString(arguments, "text");
+
+        await _controller.SendTextUnicodeAsync(serial, text, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text("OK: unicode text");
+    }
+
     public async Task<ToolResult> ScreenAsync(
         JsonElement arguments,
         CancellationToken cancellationToken)
