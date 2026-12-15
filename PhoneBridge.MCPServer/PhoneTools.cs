@@ -11,14 +11,19 @@ public sealed class PhoneTools : IDisposable
 
     private readonly IDeviceController _controller;
     private readonly Action<string> _openFile;
-    private QrPairingServer? _qrServer;
+    private readonly Func<IQrPairingSession> _qrServerFactory;
+    private IQrPairingSession? _qrServer;
     private CancellationTokenSource? _qrLifetime;
     private bool _disposed;
 
-    public PhoneTools(IDeviceController controller, Action<string>? openFile = null)
+    public PhoneTools(
+        IDeviceController controller,
+        Action<string>? openFile = null,
+        Func<IQrPairingSession>? qrServerFactory = null)
     {
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
         _openFile = openFile ?? (path => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }));
+        _qrServerFactory = qrServerFactory ?? (() => new QrPairingServer(_controller));
     }
 
     public async Task<ToolResult> PairQrAsync(CancellationToken cancellationToken)
@@ -26,10 +31,9 @@ public sealed class PhoneTools : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         StopQrServer();
 
-        var server = new QrPairingServer(_controller);
+        var server = _qrServerFactory();
         _qrServer = server;
         server.OnPaired += OnQrPaired;
-        server.OnStatusChanged += OnQrStatusChanged;
         _qrLifetime = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         _ = ExpireQrServerAsync(server);
 
@@ -57,7 +61,7 @@ public sealed class PhoneTools : IDisposable
         var ip = RequiredString(arguments, "ip");
         var port = RequiredInt(arguments, "port");
         var code = RequiredString(arguments, "code");
-        _qrServer ??= new QrPairingServer(_controller);
+        _qrServer ??= _qrServerFactory();
 
         var paired = await _qrServer.PairWithCodeAsync(ip, port, code, cancellationToken).ConfigureAwait(false);
         if (paired)
@@ -71,19 +75,10 @@ public sealed class PhoneTools : IDisposable
 
     private void OnQrPaired() => StopQrServer();
 
-    private async Task ExpireQrServerAsync(QrPairingServer server)
+    private async Task ExpireQrServerAsync(IQrPairingSession server)
     {
         await Task.Delay(TimeSpan.FromMinutes(3)).ConfigureAwait(false);
         if (ReferenceEquals(_qrServer, server))
-        {
-            StopQrServer();
-        }
-    }
-
-    private void OnQrStatusChanged(string status)
-    {
-        if (status.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-            status.Contains("failed", StringComparison.OrdinalIgnoreCase))
         {
             StopQrServer();
         }
@@ -96,7 +91,6 @@ public sealed class PhoneTools : IDisposable
         if (server is not null)
         {
             server.OnPaired -= OnQrPaired;
-            server.OnStatusChanged -= OnQrStatusChanged;
             server.Dispose();
         }
 
