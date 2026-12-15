@@ -484,4 +484,51 @@ public sealed class AdbDeviceController : IDeviceController
 
         return result.StdOut;
     }
+
+    public async Task<string> OpenAppAsync(
+        string? serial,
+        string app,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        var packageName = app;
+
+        if (!packageName.Contains('.', StringComparison.Ordinal))
+        {
+            var list = await _runner.RunAsync(
+                ["-s", targetSerial, "shell", "pm", "list", "packages"],
+                cancellationToken).ConfigureAwait(false);
+            EnsureSuccess(list, "pm list packages");
+
+            var candidates = AdbPackageManagerParser.MatchPackages(list.StdOut, packageName);
+            if (candidates.Count == 0)
+            {
+                throw new PhoneBridgeException($"No installed package matches '{packageName}'.");
+            }
+
+            if (candidates.Count > 1)
+            {
+                throw new PhoneBridgeException(
+                    $"Multiple packages match '{packageName}': {string.Join(", ", candidates)}. " +
+                    "Specify the full package ID.");
+            }
+
+            packageName = candidates[0];
+        }
+
+        if (!AdbPackageManagerParser.IsPackageName(packageName))
+        {
+            throw new PhoneBridgeException($"Invalid package ID '{packageName}'.");
+        }
+
+        var result = await _runner.RunAsync(
+            ["-s", targetSerial, "shell", "monkey", "-p", packageName,
+             "-c", "android.intent.category.LAUNCHER", "1"],
+            cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(result, "monkey");
+
+        return packageName;
+    }
 }

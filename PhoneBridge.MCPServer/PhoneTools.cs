@@ -241,6 +241,16 @@ public sealed class PhoneTools : IDisposable
         }
     }
 
+    public async Task<ToolResult> OpenAppAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var app = RequiredString(arguments, "app");
+        var opened = await _controller.OpenAppAsync(serial, app, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: opened {opened}");
+    }
+
     public async Task<ToolResult> ScreenAsync(
         JsonElement arguments,
         CancellationToken cancellationToken)

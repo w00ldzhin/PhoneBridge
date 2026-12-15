@@ -112,6 +112,8 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_key" => await _tools.KeyAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_open_app" => await _tools.OpenAppAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_tap_text" => await _tools.TapTextAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_wait_for" => await _tools.WaitForTextAsync(arguments, cancellationToken)
@@ -232,6 +234,15 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "key"),
+            CreateTool(
+                "phone_open_app",
+                "Launch an installed app by package ID or by a partial package name.",
+                new JsonObject
+                {
+                    ["app"] = StringProperty("Package ID (e.g. com.android.contacts) or partial package name."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "app"),
             CreateTool(
                 "phone_tap_text",
                 "Tap the center of the first element whose text or content description matches exactly.",

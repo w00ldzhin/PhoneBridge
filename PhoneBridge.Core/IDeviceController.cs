@@ -59,4 +59,9 @@ public interface IDeviceController
         string command,
         string[] args,
         CancellationToken cancellationToken = default);
+
+    Task<string> OpenAppAsync(
+        string? serial,
+        string app,
+        CancellationToken cancellationToken = default);
 }
