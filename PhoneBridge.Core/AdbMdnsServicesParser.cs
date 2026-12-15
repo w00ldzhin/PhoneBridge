@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace PhoneBridge.Core;
 
 public static class AdbMdnsServicesParser
@@ -22,24 +24,63 @@ public static class AdbMdnsServicesParser
             }
 
             var separator = parts[2].LastIndexOf(':');
-            if (separator <= 0 || separator == parts[2].Length - 1)
+            if (separator <= 0 ||
+                !parts[2][..separator].Equals(ipAddress, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            var host = parts[2][..separator];
-            if (!host.Equals(ipAddress, StringComparison.OrdinalIgnoreCase))
+            if (TryParseEndpoint(parts[2], out _, out port))
             {
-                continue;
-            }
-
-            if (int.TryParse(parts[2][(separator + 1)..], out var parsed))
-            {
-                port = parsed;
                 return true;
             }
         }
 
         return false;
+    }
+
+    public static IReadOnlyList<MdnsServiceResponse> Parse(string adbMdnsServicesOutput)
+    {
+        var responses = new List<MdnsServiceResponse>();
+        if (string.IsNullOrWhiteSpace(adbMdnsServicesOutput))
+        {
+            return responses;
+        }
+
+        foreach (var line in adbMdnsServicesOutput.Split('\n'))
+        {
+            var parts = line.Trim().Split('\t');
+            if (parts.Length != 3)
+            {
+                continue;
+            }
+
+            if (TryParseEndpoint(parts[2], out var address, out var port))
+            {
+                responses.Add(new MdnsServiceResponse(parts[1], parts[0], address, port));
+            }
+        }
+
+        return responses;
+    }
+
+    private static bool TryParseEndpoint(string endpoint, out IPAddress address, out int port)
+    {
+        address = IPAddress.Loopback;
+        port = 0;
+
+        var separator = endpoint.LastIndexOf(':');
+        if (separator <= 0 || separator == endpoint.Length - 1)
+        {
+            return false;
+        }
+
+        if (!IPAddress.TryParse(endpoint[..separator], out address) ||
+            !int.TryParse(endpoint[(separator + 1)..], out port))
+        {
+            return false;
+        }
+
+        return true;
     }
 }

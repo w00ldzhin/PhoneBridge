@@ -24,7 +24,11 @@ public sealed class QrPairingServer : IQrPairingSession
     public Task<bool> PairingCompletion => _pairingTcs.Task;
 
     public QrPairingServer(IDeviceController controller)
-        : this(controller, QrPairingCredentials.CreateRandom(), null)
+        : this(
+            controller,
+            QrPairingCredentials.CreateRandom(),
+            new AdbMdnsBrowser(new AdbProcessRunner(
+                Environment.GetEnvironmentVariable("PHONEBRIDGE_ADB_PATH") ?? "adb")))
     {
     }
 
