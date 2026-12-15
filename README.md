@@ -58,6 +58,21 @@ claude mcp add -s user phonebridge -- C:\Users\User\.local\bin\phonebridge-mcp\P
 pi mcp add phonebridge -- C:\Users\User\.local\bin\phonebridge-mcp\PhoneBridge.MCPServer.exe
 ```
 
+### Портативный архив (установка на другом компьютере)
+
+`PhoneBridge-MCP.zip` содержит self-contained сервер (не требует установленного
+.NET) и этот README. Код проекта менять не нужно.
+
+Инструкция для агента, который устанавливает сервер:
+
+1. Распакуйте архив в удобную папку, например `C:\Tools\phonebridge-mcp`.
+2. Зарегистрируйте сервер в своём MCP-клиенте командами выше, подставив путь к
+   `PhoneBridge.MCPServer.exe` из распакованной папки.
+3. Проверьте связь вызовом `phone_devices`.
+
+Требования: Windows 10/11 x64; ADB в PATH или переменная окружения
+`PHONEBRIDGE_ADB_PATH`.
+
 ## Примечания
 
 - Сервер читает stdin/stdout как UTF-8; в PowerShell перед вызовом выставляйте
