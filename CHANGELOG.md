@@ -1,0 +1,20 @@
+# Журнал изменений
+
+## 0.2.0
+
+- Новые MCP-инструменты: `phone_pair_qr`, `phone_pair_code`, `phone_key`,
+  `phone_open_app`, `phone_long_press`, `phone_drag`, `phone_scroll`,
+  `phone_tap_text`, `phone_wait_for`, `phone_device_info`,
+  `phone_text_unicode`.
+- Исправлен `phone_pair_code`: после успешного `adb pair` подключение идёт на
+  `_adb-tls-connect`-порт, найденный в выводе `adb mdns services` (раньше
+  соединялись с pairing-портом и получали ложный «Pairing failed»).
+- `phone_pair_qr`: mDNS-слушатель переживает неудачную попытку сопряжения и
+  освобождается только при успехе, таймауте или остановке сервера.
+- Портативные self-contained сборки win-x64 и README с инструкциями для
+  OpenCode, Codex, Claude Code и Pi.
+
+## 0.1.0
+
+- Базовый набор: `phone_devices`, `phone_tap`, `phone_swipe`, `phone_text`,
+  `phone_screen`, `phone_ui_tree`.

@@ -9,7 +9,7 @@ public sealed class McpProtocol
     public const string ProtocolVersion = "2024-11-05";
 
     private const string ServerName = "phonebridge";
-    private const string ServerVersion = "0.1.0";
+    private const string ServerVersion = "0.2.0";
 
     private readonly PhoneTools _tools;
 
