@@ -189,9 +189,21 @@ public sealed class QrPairingServer : IQrPairingSession
             return false;
         }
 
+        // The pairing port only accepts the pairing handshake; adb must connect
+        // to the separately advertised _adb-tls-connect port.
+        var connectPort = 5555;
+        var mdnsOutput = await _controller.SendRawAdbCommandAsync(
+            "mdns",
+            ["services"],
+            cancellationToken).ConfigureAwait(false);
+        if (AdbMdnsServicesParser.TryParseConnectPort(mdnsOutput, ipAddress, out var discoveredPort))
+        {
+            connectPort = discoveredPort;
+        }
+
         var connectOutput = await _controller.SendRawAdbCommandAsync(
             "connect",
-            [$"{ipAddress}:{port}"],
+            [$"{ipAddress}:{connectPort}"],
             cancellationToken).ConfigureAwait(false);
 
         return connectOutput.Contains("connected", StringComparison.OrdinalIgnoreCase);
