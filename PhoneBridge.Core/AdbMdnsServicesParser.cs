@@ -75,12 +75,13 @@ public static class AdbMdnsServicesParser
             return false;
         }
 
-        if (!IPAddress.TryParse(endpoint[..separator], out address) ||
+        if (!IPAddress.TryParse(endpoint[..separator], out var parsedAddress) ||
             !int.TryParse(endpoint[(separator + 1)..], out port))
         {
             return false;
         }
 
+        address = parsedAddress;
         return true;
     }
 }
