@@ -186,6 +186,17 @@ public sealed class PhoneTools : IDisposable
         var serial = OptionalString(arguments, "serial");
         var text = RequiredString(arguments, "text");
 
+        // Android 'input text' throws NPE for non-ASCII characters (no keycode
+        // mapping on the US layout), so fail with a clear message instead.
+        if (!text.All(c => c < 128))
+        {
+            return ToolResult.Text(
+                "Non-ASCII text is not supported: Android 'input text' cannot inject " +
+                "characters outside the US keyboard layout. Use ASCII text, or type via " +
+                "the on-screen keyboard manually.",
+                true);
+        }
+
         await _controller.SendTextUnicodeAsync(serial, text, cancellationToken).ConfigureAwait(false);
         return ToolResult.Text("OK: unicode text");
     }

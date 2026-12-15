@@ -79,5 +79,8 @@ pi mcp add phonebridge -- C:\Users\User\.local\bin\phonebridge-mcp\PhoneBridge.M
   `[Console]::OutputEncoding` и `$OutputEncoding` в UTF8, иначе кириллица
   в аргументах инструментов портится.
 - `phone_key` принимает только whitelist: HOME, BACK, ENTER, APP_SWITCH.
+- `phone_text_unicode` принимает только ASCII: Android `input text` не умеет
+  вводить не-ASCII символы (NPE в `InputShellCommand.sendText`), инструмент
+  возвращает понятную ошибку вместо непонятного падения Android.
 - Для стабильной локальной сети держите VPN выключенным на телефоне: ADB
   обнаруживает устройство по mDNS в одной Wi-Fi сети.

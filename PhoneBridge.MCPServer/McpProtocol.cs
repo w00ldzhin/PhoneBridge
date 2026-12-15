@@ -233,7 +233,7 @@ public sealed class McpProtocol
                 "text"),
             CreateTool(
                 "phone_text_unicode",
-                "Type text into the focused input field using the unicode input method, preserving Cyrillic and other non-ASCII characters.",
+                "Type ASCII text into the focused input field. Non-ASCII characters are rejected: Android input text cannot inject them.",
                 new JsonObject
                 {
                     ["text"] = StringProperty("Text to type."),
