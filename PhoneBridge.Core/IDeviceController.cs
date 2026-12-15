@@ -64,4 +64,8 @@ public interface IDeviceController
         string? serial,
         string app,
         CancellationToken cancellationToken = default);
+
+    Task<(int Width, int Height)> GetScreenSizeAsync(
+        string? serial,
+        CancellationToken cancellationToken = default);
 }

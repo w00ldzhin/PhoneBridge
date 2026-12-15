@@ -114,6 +114,12 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_open_app" => await _tools.OpenAppAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_long_press" => await _tools.LongPressAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_drag" => await _tools.DragAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_scroll" => await _tools.ScrollAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_tap_text" => await _tools.TapTextAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_wait_for" => await _tools.WaitForTextAsync(arguments, cancellationToken)
@@ -243,6 +249,43 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "app"),
+            CreateTool(
+                "phone_long_press",
+                "Press and hold at the given coordinates for a duration, like a long tap.",
+                new JsonObject
+                {
+                    ["x"] = IntegerProperty("X coordinate in device pixels."),
+                    ["y"] = IntegerProperty("Y coordinate in device pixels."),
+                    ["durationMs"] = IntegerProperty("Hold duration in milliseconds. Default 1000."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "x",
+                "y"),
+            CreateTool(
+                "phone_drag",
+                "Drag from one point to another with a slow, deliberate gesture.",
+                new JsonObject
+                {
+                    ["x1"] = IntegerProperty("Start X coordinate."),
+                    ["y1"] = IntegerProperty("Start Y coordinate."),
+                    ["x2"] = IntegerProperty("End X coordinate."),
+                    ["y2"] = IntegerProperty("End Y coordinate."),
+                    ["durationMs"] = IntegerProperty("Drag duration in milliseconds. Default 800."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "x1",
+                "y1",
+                "x2",
+                "y2"),
+            CreateTool(
+                "phone_scroll",
+                "Scroll the screen in the given direction: up, down, left, or right.",
+                new JsonObject
+                {
+                    ["direction"] = StringProperty("Scroll direction: up, down, left, or right."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "direction"),
             CreateTool(
                 "phone_tap_text",
                 "Tap the center of the first element whose text or content description matches exactly.",

@@ -251,6 +251,67 @@ public sealed class PhoneTools : IDisposable
         return ToolResult.Text($"OK: opened {opened}");
     }
 
+    private static readonly string[] ScrollDirections = ["up", "down", "left", "right"];
+
+    public async Task<ToolResult> LongPressAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var x = RequiredInt(arguments, "x");
+        var y = RequiredInt(arguments, "y");
+        var durationMs = OptionalInt(arguments, "durationMs", 1000);
+
+        await _controller.SwipeAsync(serial, x, y, x, y, durationMs, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: long press {x},{y} ({durationMs} ms)");
+    }
+
+    public async Task<ToolResult> DragAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var x1 = RequiredInt(arguments, "x1");
+        var y1 = RequiredInt(arguments, "y1");
+        var x2 = RequiredInt(arguments, "x2");
+        var y2 = RequiredInt(arguments, "y2");
+        var durationMs = OptionalInt(arguments, "durationMs", 800);
+
+        await _controller
+            .SwipeAsync(serial, x1, y1, x2, y2, durationMs, cancellationToken)
+            .ConfigureAwait(false);
+        return ToolResult.Text($"OK: drag {x1},{y1} -> {x2},{y2} ({durationMs} ms)");
+    }
+
+    public async Task<ToolResult> ScrollAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var direction = RequiredString(arguments, "direction").Trim().ToLowerInvariant();
+        if (!ScrollDirections.Contains(direction, StringComparer.Ordinal))
+        {
+            throw new PhoneBridgeException(
+                $"Unsupported direction '{direction}'. Allowed directions: {string.Join(", ", ScrollDirections)}.");
+        }
+
+        var (width, height) = await _controller.GetScreenSizeAsync(serial, cancellationToken).ConfigureAwait(false);
+        var centerX = width / 2;
+        var centerY = height / 2;
+        var distance = Math.Min(width, height) / 3;
+
+        var (x1, y1, x2, y2) = direction switch
+        {
+            "up" => (centerX, centerY + distance, centerX, centerY - distance),
+            "down" => (centerX, centerY - distance, centerX, centerY + distance),
+            "left" => (centerX + distance, centerY, centerX - distance, centerY),
+            _ => (centerX - distance, centerY, centerX + distance, centerY)
+        };
+
+        await _controller.SwipeAsync(serial, x1, y1, x2, y2, 300, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: scroll {direction}");
+    }
+
     public async Task<ToolResult> ScreenAsync(
         JsonElement arguments,
         CancellationToken cancellationToken)

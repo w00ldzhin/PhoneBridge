@@ -531,4 +531,24 @@ public sealed class AdbDeviceController : IDeviceController
 
         return packageName;
     }
+
+    public async Task<(int Width, int Height)> GetScreenSizeAsync(
+        string? serial,
+        CancellationToken cancellationToken = default)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        var result = await _runner.RunAsync(
+            ["-s", targetSerial, "shell", "wm", "size"],
+            cancellationToken).ConfigureAwait(false);
+        EnsureSuccess(result, "wm size");
+
+        if (!AdbScreenSizeParser.TryParse(result.StdOut, out var width, out var height) ||
+            width <= 0 || height <= 0)
+        {
+            throw new PhoneBridgeException(
+                $"Could not parse screen size from 'wm size' output: {result.StdOut.Trim()}");
+        }
+
+        return (width, height);
+    }
 }
