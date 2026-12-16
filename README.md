@@ -1,14 +1,18 @@
 # PhoneBridge
 
-MCP-сервер и WPF-клиент для управления Android-устройствами через ADB:
-беспроводное сопряжение (QR или код), тапы, свайпы, ввод текста, скриншоты,
-UI-дерево, запуск приложений.
+PhoneBridge управляет Android по ADB: подключается по USB или Wi-Fi, тапает,
+свайпает, печатает текст, снимает скриншоты и читает дерево интерфейса. Сервер
+говорит по MCP, поэтому телефон может водить любой агент; десктопный клиент
+зеркалит экран и делает сопряжение.
+
+Беспроводное сопряжение происходит по QR-коду, как в настройках телефона, и
+через IP с шестизначным кодом как запасной путь.
 
 ## Состав
 
-- `PhoneBridge.Core` — ADB, mDNS-обнаружение, сопряжение, парсеры.
-- `PhoneBridge.MCPServer` — MCP-сервер (stdio), 17 инструментов.
-- `PhoneBridge.Desktop` — WPF-клиент: список устройств, живое превью экрана,
+- `PhoneBridge.Core` — adb, mDNS, сопряжение, парсеры.
+- `PhoneBridge.MCPServer` — MCP-сервер поверх stdio, 17 инструментов.
+- `PhoneBridge.Desktop` — WPF-клиент: список устройств, живое зеркало экрана,
   сопряжение, отправка текста.
 
 ## Сборка и тесты
@@ -18,40 +22,40 @@ dotnet build PhoneBridge.slnx
 dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 ```
 
-Тестовый проект намеренно исключён из Git — он для разработки, не для релиза.
+Тестовый проект намеренно не лежит в Git. Он для разработки, не для релиза.
 
-## Инструменты MCP
+## Инструменты
 
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
 `phone_tap`, `phone_swipe`, `phone_long_press`, `phone_drag`, `phone_scroll`,
 `phone_tap_text`, `phone_wait_for`, `phone_text`, `phone_text_unicode`,
 `phone_key`, `phone_open_app`, `phone_screen`, `phone_ui_tree`.
 
-## Установка для агентов
+## Для агентов
 
-Инструкция для агента, который ставит сервер сам, лежит в `AGENT_README.md` —
-этот файл кладётся в корень релизного архива. Пользователю достаточно передать
-архив своему агенту.
+`AGENT_README.md` кладётся в корень релизного архива. Пользователь даёт архив
+своему агенту, и агент сам регистрирует сервер в своём клиенте; пошаговые
+инструкции для каждого клиента лежат там же.
 
 ## Релиз
 
-Три артефакта: Desktop-only, MCP-only и полный (Desktop + MCP). Self-contained
-сборки win-x64:
+Три артефакта: только десктоп, только MCP и полный. Сборки self-contained под
+win-x64, .NET на целевой машине не нужен:
 
 ```
 dotnet publish PhoneBridge.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\desktop
 dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\mcp
 ```
 
-## Примечания
+## Что кусается
 
-- `phone_key` принимает только whitelist: HOME, BACK, ENTER, APP_SWITCH.
-- `phone_text_unicode` принимает только ASCII: Android `input text` не умеет
-  вводить не-ASCII символы (NPE в `InputShellCommand.sendText`), инструмент
-  возвращает понятную ошибку вместо непонятного падения Android.
-- `phone_ui_tree` поддерживает параметр `contains` — компактный вывод вместо
-  полного XML (экономия токенов).
-- Для стабильной локальной сети держите VPN выключенным на телефоне: mDNS
-  работает в одной Wi-Fi сети.
-- В PowerShell 5.1 выставляйте `[Console]::OutputEncoding` и `$OutputEncoding`
-  в UTF8, иначе кириллица в аргументах инструментов портится.
+- VPN. mDNS слышит телефон только в одной Wi-Fi сети. Телефон на VPN выключи.
+- Кириллица. `input text` в Android кидает NPE на не-ASCII символах, поэтому
+  `phone_text_unicode` отдаёт понятную ошибку. Это ограничение ОС, проверено на
+  Android 16, а не баг сервера.
+- `phone_key` знает четыре клавиши: HOME, BACK, ENTER, APP_SWITCH. Остальное
+  не пускать.
+- `phone_ui_tree` без фильтра отдаёт весь XML, и агент съедает десятки тысяч
+  токенов. С параметром `contains` придёт компактный список подходящих узлов.
+- PowerShell 5.1: перед отправкой JSON в stdin сервера выставь кодировку UTF-8,
+  иначе кириллица в аргументах инструментов испортится.
