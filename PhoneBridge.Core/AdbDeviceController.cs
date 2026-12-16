@@ -331,7 +331,7 @@ public sealed class AdbDeviceController : IDeviceController
         }
 
         var baseIp = $"{parts[0]}.{parts[1]}.{parts[2]}";
-        var runner = new AdbProcessRunner();
+        var runner = _runner;
 
         // Scan common hotspot IPs first
         var priorityIps = new[]
@@ -365,7 +365,7 @@ public sealed class AdbDeviceController : IDeviceController
 
         // Scan subnet
         var tasks = new List<Task>();
-        var semaphore = new SemaphoreSlim(20); // Limit concurrent connections
+        using var semaphore = new SemaphoreSlim(20); // Limit concurrent connections
 
         for (int i = 1; i < 255; i++)
         {
@@ -430,38 +430,6 @@ public sealed class AdbDeviceController : IDeviceController
         }
         catch { }
         return null;
-    }
-
-    public async Task<bool> PairWirelessAsync(
-        string ipAddress,
-        int port,
-        string pairingCode,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(ipAddress);
-        ArgumentNullException.ThrowIfNull(pairingCode);
-        
-        if (pairingCode.Length != 6 || !pairingCode.All(char.IsDigit))
-        {
-            throw new PhoneBridgeException("Pairing code must be a 6-digit number.");
-        }
-
-        var runner = new AdbProcessRunner();
-        var result = await runner.RunAsync(
-            ["pair", $"{ipAddress}:{port}", pairingCode],
-            cancellationToken).ConfigureAwait(false);
-
-        if (result.IsSuccess && result.StdOut.Contains("paired", StringComparison.OrdinalIgnoreCase))
-        {
-            // After pairing, try to connect
-            var connectResult = await runner.RunAsync(
-                ["connect", $"{ipAddress}:{port}"],
-                cancellationToken).ConfigureAwait(false);
-            
-            return connectResult.IsSuccess && connectResult.StdOut.Contains("connected", StringComparison.OrdinalIgnoreCase);
-        }
-
-        return false;
     }
 
     public async Task<string> SendRawAdbCommandAsync(

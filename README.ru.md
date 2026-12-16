@@ -21,8 +21,9 @@ PhoneBridge управляет Android по ADB: подключается по U
 
 ```
 dotnet build PhoneBridge.slnx
-dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 ```
+
+Тестовый проект намеренно не лежит в Git; запускай его локально из дерева исходников.
 
 ## Инструменты
 
@@ -36,6 +37,18 @@ dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 `AGENT_README.md` кладётся в корень релизного архива. Пользователь даёт архив
 своему агенту, и агент сам регистрирует сервер в своём клиенте; пошаговые
 инструкции для каждого клиента лежат там же.
+
+Базовая конфигурация stdio:
+
+```json
+{
+  "mcpServers": {
+    "phonebridge": {
+      "command": "C:\\Tools\\phonebridge-mcp\\PhoneBridge.MCPServer.exe"
+    }
+  }
+}
+```
 
 ## Релиз
 

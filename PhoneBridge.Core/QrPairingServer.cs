@@ -43,12 +43,12 @@ public sealed class QrPairingServer : IQrPairingSession
 
     public byte[] GetQrCodePngBytes() => QrPairingQrCode.CreatePng(_credentials.ToQrPayload());
 
-    public async Task StartAsync(CancellationToken cancellationToken = default)
+    public Task StartAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (IsRunning)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         IsRunning = true;
@@ -59,6 +59,7 @@ public sealed class QrPairingServer : IQrPairingSession
         _browser.StartBrowsing(ConnectServiceType);
 
         OnStatusChanged?.Invoke("Listening for Android wireless debugging services via mDNS...");
+        return Task.CompletedTask;
     }
 
     private void OnServiceDiscovered(object? sender, MdnsServiceResponse response)

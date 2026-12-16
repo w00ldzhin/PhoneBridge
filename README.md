@@ -20,8 +20,9 @@ six-digit code as the fallback.
 
 ```
 dotnet build PhoneBridge.slnx
-dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 ```
+
+The test project lives outside Git on purpose; run it locally from the source tree.
 
 ## Tools
 
@@ -35,6 +36,18 @@ dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 `AGENT_README.md` goes into the root of the release archive. The user hands the
 archive to their own agent, and the agent registers the server in its client;
 step-by-step instructions for each client live in that file.
+
+Basic stdio configuration:
+
+```json
+{
+  "mcpServers": {
+    "phonebridge": {
+      "command": "C:\\Tools\\phonebridge-mcp\\PhoneBridge.MCPServer.exe"
+    }
+  }
+}
+```
 
 ## Release
 

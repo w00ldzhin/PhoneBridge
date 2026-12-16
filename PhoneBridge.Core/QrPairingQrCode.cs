@@ -1,3 +1,6 @@
+// GDI+ is Windows-only by design; PhoneBridge ships Windows-only builds.
+#pragma warning disable CA1416
+
 using System.Drawing.Imaging;
 using ZXing;
 using ZXing.QrCode;
