@@ -11,9 +11,9 @@ six-digit code as the fallback.
 
 ## Layout
 
-- `PhoneBridge.Core` — adb, mDNS, pairing, parsers.
-- `PhoneBridge.MCPServer` — MCP server over stdio, 17 tools.
-- `PhoneBridge.Desktop` — WPF client: device list, live screen mirror, pairing,
+- `PhoneBridge.Core` - adb, mDNS, pairing, parsers.
+- `PhoneBridge.MCPServer` - MCP server over stdio, 17 tools.
+- `PhoneBridge.Desktop` - WPF client: device list, live screen mirror, pairing,
   text sending.
 
 ## Build and tests

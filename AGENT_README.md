@@ -1,4 +1,4 @@
-# PhoneBridge MCP Server — agent install guide
+# PhoneBridge MCP Server - agent install guide
 
 This archive contains a self-contained PhoneBridge MCP server for Windows x64.
 It lets any MCP client control Android devices over ADB: wireless pairing,
@@ -31,7 +31,7 @@ No .NET installation required. ADB must be on PATH (or set `PHONEBRIDGE_ADB_PATH
    - Pi:
      `pi mcp add phonebridge -- C:\Tools\phonebridge-mcp\PhoneBridge.MCPServer.exe`
 
-3. Restart the client and verify: call `phone_devices`. An empty list is fine —
+3. Restart the client and verify: call `phone_devices`. An empty list is fine -
    it means the server runs but no phone is connected yet.
 
 ## Pairing a phone

@@ -12,9 +12,9 @@ PhoneBridge управляет Android по ADB: подключается по U
 
 ## Состав
 
-- `PhoneBridge.Core` — adb, mDNS, сопряжение, парсеры.
-- `PhoneBridge.MCPServer` — MCP-сервер поверх stdio, 17 инструментов.
-- `PhoneBridge.Desktop` — WPF-клиент: список устройств, живое зеркало экрана,
+- `PhoneBridge.Core` - adb, mDNS, сопряжение, парсеры.
+- `PhoneBridge.MCPServer` - MCP-сервер поверх stdio, 17 инструментов.
+- `PhoneBridge.Desktop` - WPF-клиент: список устройств, живое зеркало экрана,
   сопряжение, отправка текста.
 
 ## Сборка и тесты
