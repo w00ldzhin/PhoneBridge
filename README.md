@@ -23,9 +23,6 @@ dotnet build PhoneBridge.slnx
 dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 ```
 
-The test project is intentionally kept out of Git. It is for development, not
-for the release.
-
 ## Tools
 
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
@@ -49,7 +46,7 @@ dotnet publish PhoneBridge.Desktop -c Release -r win-x64 --self-contained true -
 dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\mcp
 ```
 
-## Gotchas
+## Known issues
 
 - VPN. mDNS only hears the phone on one Wi-Fi network. Turn the VPN off on the
   phone.

@@ -24,8 +24,6 @@ dotnet build PhoneBridge.slnx
 dotnet test PhoneBridge.Tests/PhoneBridge.Tests.csproj
 ```
 
-Тестовый проект намеренно не лежит в Git. Он для разработки, не для релиза.
-
 ## Инструменты
 
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
@@ -49,7 +47,7 @@ dotnet publish PhoneBridge.Desktop -c Release -r win-x64 --self-contained true -
 dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\mcp
 ```
 
-## Что кусается
+## Проблемы
 
 - VPN. mDNS слышит телефон только в одной Wi-Fi сети. Телефон на VPN выключи.
 - Кириллица. `input text` в Android кидает NPE на не-ASCII символах, поэтому
