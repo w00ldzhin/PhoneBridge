@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 
 namespace PhoneBridge.Core;
 
@@ -518,5 +519,64 @@ public sealed class AdbDeviceController : IDeviceController
         }
 
         return (width, height);
+    }
+
+    public async Task InstallAppAsync(
+        string path,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (!File.Exists(path))
+        {
+            throw new PhoneBridgeException($"APK not found: {path}");
+        }
+
+        var result = await _runner
+            .RunAsync(["install", "-r", path], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "install");
+    }
+
+    public async Task<string> LogcatAsync(
+        int lines,
+        CancellationToken cancellationToken = default)
+    {
+        if (lines is < 1 or > 5000)
+        {
+            throw new PhoneBridgeException("lines must be between 1 and 5000.");
+        }
+
+        var result = await _runner
+            .RunAsync(["logcat", "-d", "-t", lines.ToString(CultureInfo.InvariantCulture)], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "logcat");
+        return result.StdOut;
+    }
+
+    public async Task<string> RecordScreenAsync(
+        int seconds,
+        CancellationToken cancellationToken = default)
+    {
+        if (seconds is < 1 or > 180)
+        {
+            throw new PhoneBridgeException("seconds must be between 1 and 180.");
+        }
+
+        var devicePath = $"/sdcard/phonebridge_record_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}.mp4";
+        var record = await _runner
+            .RunAsync(["shell", "screenrecord", "--time-limit", seconds.ToString(CultureInfo.InvariantCulture), devicePath], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(record, "screenrecord");
+
+        var localPath = Path.Combine(Path.GetTempPath(), Path.GetFileName(devicePath));
+        var pull = await _runner
+            .RunAsync(["pull", devicePath, localPath], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(pull, "pull");
+
+        await _runner
+            .RunAsync(["shell", "rm", "-f", devicePath], CancellationToken.None)
+            .ConfigureAwait(false);
+        return localPath;
     }
 }

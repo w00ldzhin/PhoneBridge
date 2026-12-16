@@ -62,4 +62,16 @@ public interface IDeviceController
     Task<(int Width, int Height)> GetScreenSizeAsync(
         string? serial,
         CancellationToken cancellationToken = default);
+
+    Task InstallAppAsync(
+        string path,
+        CancellationToken cancellationToken = default);
+
+    Task<string> LogcatAsync(
+        int lines,
+        CancellationToken cancellationToken = default);
+
+    Task<string> RecordScreenAsync(
+        int seconds,
+        CancellationToken cancellationToken = default);
 }

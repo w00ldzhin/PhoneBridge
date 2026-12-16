@@ -114,6 +114,12 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_key" => await _tools.KeyAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_install_apk" => await _tools.InstallAppAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_logcat" => await _tools.LogcatAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_screen_record" => await _tools.RecordScreenAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_open_app" => await _tools.OpenAppAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_long_press" => await _tools.LongPressAsync(arguments, cancellationToken)
@@ -249,6 +255,31 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "key"),
+            CreateTool(
+                "phone_install_apk",
+                "Install an APK on the device (adb install -r).",
+                new JsonObject
+                {
+                    ["path"] = StringProperty("Local path to the .apk file."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "path"),
+            CreateTool(
+                "phone_logcat",
+                "Dump the last N lines of the device logcat.",
+                new JsonObject
+                {
+                    ["lines"] = IntegerProperty("Number of recent lines to dump. Default 200, max 5000."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
+            CreateTool(
+                "phone_screen_record",
+                "Record the device screen for a few seconds and save the mp4 to a local temp file.",
+                new JsonObject
+                {
+                    ["seconds"] = IntegerProperty("Recording length in seconds. Default 10, max 180."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
             CreateTool(
                 "phone_open_app",
                 "Launch an installed app by package ID or by a partial package name.",

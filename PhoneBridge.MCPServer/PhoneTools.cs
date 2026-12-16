@@ -290,6 +290,44 @@ public sealed class PhoneTools : IDisposable
         return ToolResult.Text($"OK: opened {opened}");
     }
 
+    public async Task<ToolResult> InstallAppAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var path = RequiredString(arguments, "path");
+        if (!File.Exists(path))
+        {
+            return ToolResult.Text($"APK not found: {path}", true);
+        }
+
+        await _controller.InstallAppAsync(path, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: installed {Path.GetFileName(path)}");
+    }
+
+    public async Task<ToolResult> LogcatAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var lines = OptionalInt(arguments, "lines", 200);
+        var dump = await _controller.LogcatAsync(lines, cancellationToken).ConfigureAwait(false);
+        const int maxChars = 60_000;
+        if (dump.Length > maxChars)
+        {
+            dump = dump[^maxChars..];
+        }
+
+        return ToolResult.Text(dump);
+    }
+
+    public async Task<ToolResult> RecordScreenAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var seconds = OptionalInt(arguments, "seconds", 10);
+        var path = await _controller.RecordScreenAsync(seconds, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: recording saved to {path}");
+    }
+
     private static readonly string[] ScrollDirections = ["up", "down", "left", "right"];
 
     public async Task<ToolResult> LongPressAsync(
