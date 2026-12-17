@@ -4,8 +4,7 @@
 
 PhoneBridge управляет Android по ADB: подключается по USB или Wi-Fi, тапает,
 свайпает, печатает текст, снимает скриншоты и читает дерево интерфейса. Сервер
-говорит по MCP, поэтому телефон может водить любой агент; десктопный клиент
-зеркалит экран и делает сопряжение.
+говорит по MCP, поэтому телефон может водить любой агент, включая сопряжение.
 
 Беспроводное сопряжение происходит по QR-коду, как в настройках телефона, и
 через IP с шестизначным кодом как запасной путь.
@@ -14,8 +13,6 @@ PhoneBridge управляет Android по ADB: подключается по U
 
 - `PhoneBridge.Core` - adb, mDNS, сопряжение, парсеры.
 - `PhoneBridge.MCPServer` - MCP-сервер поверх stdio, 17 инструментов.
-- `PhoneBridge.Desktop` - WPF-клиент: список устройств, живое зеркало экрана,
-  сопряжение, отправка текста.
 
 ## Сборка и тесты
 
@@ -52,11 +49,10 @@ dotnet build PhoneBridge.slnx
 
 ## Релиз
 
-Три артефакта: только десктоп, только MCP и полный. Сборки self-contained под
-win-x64, .NET на целевой машине не нужен:
+Один артефакт: MCP-сервер. Сборки self-contained под win-x64, .NET на целевой
+машине не нужен:
 
 ```
-dotnet publish PhoneBridge.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\desktop
 dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\mcp
 ```
 

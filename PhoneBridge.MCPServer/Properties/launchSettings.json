@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "PhoneBridge.MCPServer": {
+      "commandName": "Project"
+    },
+    "WSL": {
+      "commandName": "WSL2",
+      "distributionName": ""
+    }
+  }
+}

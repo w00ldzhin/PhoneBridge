@@ -4,7 +4,7 @@
 
 PhoneBridge drives Android over ADB: connect over USB or Wi-Fi, then tap, swipe,
 type, screenshot, and read the UI tree. The server speaks MCP, so any agent can
-operate the phone; the desktop client mirrors the screen and handles pairing.
+operate the phone, including wireless pairing.
 
 Wireless pairing uses a QR code like the phone's own settings, with IP plus a
 six-digit code as the fallback.
@@ -13,8 +13,6 @@ six-digit code as the fallback.
 
 - `PhoneBridge.Core` - adb, mDNS, pairing, parsers.
 - `PhoneBridge.MCPServer` - MCP server over stdio, 17 tools.
-- `PhoneBridge.Desktop` - WPF client: device list, live screen mirror, pairing,
-  text sending.
 
 ## Build and tests
 
@@ -51,11 +49,10 @@ Basic stdio configuration:
 
 ## Release
 
-Three artifacts: desktop only, MCP only, and the full bundle. Builds are
-self-contained for win-x64, so .NET is not needed on the target machine:
+One artifact: the MCP server. Builds are self-contained for win-x64, so .NET is
+not needed on the target machine:
 
 ```
-dotnet publish PhoneBridge.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\desktop
 dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o <folder>\mcp
 ```
 

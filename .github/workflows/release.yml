@@ -18,26 +18,14 @@ jobs:
       - name: Publish MCP server
         run: dotnet publish PhoneBridge.MCPServer/PhoneBridge.MCPServer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/mcp
 
-      - name: Publish desktop
-        run: dotnet publish PhoneBridge.Desktop/PhoneBridge.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/desktop
-
       - name: Pack archives
         shell: pwsh
         run: |
-          Copy-Item AGENT_README.md artifacts/mcp/
-          Copy-Item README.md, README.ru.md artifacts/desktop/
-          New-Item -ItemType Directory artifacts/bundle | Out-Null
-          Copy-Item artifacts/desktop artifacts/bundle/desktop -Recurse
-          Copy-Item artifacts/mcp artifacts/bundle/mcp -Recurse
-          Copy-Item README.md, README.ru.md, AGENT_README.md artifacts/bundle/
-          Compress-Archive artifacts/desktop PhoneBridge-Desktop-win-x64.zip
+          Copy-Item AGENT_README.md, README.md, README.ru.md artifacts/mcp/
           Compress-Archive artifacts/mcp PhoneBridge-MCP-win-x64.zip
-          Compress-Archive artifacts/bundle PhoneBridge-Complete-win-x64.zip
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            PhoneBridge-Desktop-win-x64.zip
             PhoneBridge-MCP-win-x64.zip
-            PhoneBridge-Complete-win-x64.zip

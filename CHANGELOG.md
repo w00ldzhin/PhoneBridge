@@ -1,5 +1,15 @@
 # Журнал изменений
 
+## Не опубликовано
+
+- Удалён десктопный клиент `PhoneBridge.Desktop`: PhoneBridge теперь только
+  MCP-сервер; релиз - один self-contained артефакт MCP.
+- Новые MCP-инструменты: `phone_install_apk`, `phone_logcat`,
+  `phone_screen_record`.
+- Рефакторинг: `ScanWifiDevicesAsync` использует внедрённый runner (учитывает
+  `PHONEBRIDGE_ADB_PATH`); удалён мёртвый `PairWirelessAsync`; `ExpireQrServerAsync`
+  отменяется вместе с временем жизни QR-сессии.
+
 ## 0.2.0
 
 - Новые MCP-инструменты: `phone_pair_qr`, `phone_pair_code`, `phone_key`,
