@@ -1,5 +1,7 @@
 # PhoneBridge
 
+[![CI](https://github.com/w00ldzhin/PhoneBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/w00ldzhin/PhoneBridge/actions/workflows/ci.yml)
+
 [English](README.md) | [Русский](README.ru.md)
 
 PhoneBridge drives Android over ADB: connect over USB or Wi-Fi, then tap, swipe,

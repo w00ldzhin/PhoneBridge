@@ -1,5 +1,7 @@
 # PhoneBridge
 
+[![CI](https://github.com/w00ldzhin/PhoneBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/w00ldzhin/PhoneBridge/actions/workflows/ci.yml)
+
 [English](README.md) | [Русский](README.ru.md)
 
 PhoneBridge управляет Android по ADB: подключается по USB или Wi-Fi, тапает,
