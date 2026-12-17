@@ -20,8 +20,6 @@ PhoneBridge управляет Android по ADB: подключается по U
 dotnet build PhoneBridge.slnx
 ```
 
-Тестовый проект намеренно не лежит в Git; запускай его локально из дерева исходников.
-
 ## Инструменты
 
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,

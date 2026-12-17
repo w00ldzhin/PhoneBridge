@@ -20,8 +20,6 @@ six-digit code as the fallback.
 dotnet build PhoneBridge.slnx
 ```
 
-The test project lives outside Git on purpose; run it locally from the source tree.
-
 ## Tools
 
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
