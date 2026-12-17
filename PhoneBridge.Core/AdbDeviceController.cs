@@ -537,6 +537,38 @@ public sealed class AdbDeviceController : IDeviceController
         EnsureSuccess(result, "install");
     }
 
+    public async Task PushFileAsync(
+        string localPath,
+        string remotePath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(localPath);
+        ArgumentNullException.ThrowIfNull(remotePath);
+        if (!File.Exists(localPath))
+        {
+            throw new PhoneBridgeException($"Local file not found: {localPath}");
+        }
+
+        var result = await _runner
+            .RunAsync(["push", localPath, remotePath], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "push");
+    }
+
+    public async Task PullFileAsync(
+        string remotePath,
+        string localPath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(remotePath);
+        ArgumentNullException.ThrowIfNull(localPath);
+
+        var result = await _runner
+            .RunAsync(["pull", remotePath, localPath], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "pull");
+    }
+
     public async Task<string> LogcatAsync(
         int lines,
         CancellationToken cancellationToken = default)

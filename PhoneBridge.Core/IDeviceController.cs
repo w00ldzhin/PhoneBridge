@@ -67,6 +67,16 @@ public interface IDeviceController
         string path,
         CancellationToken cancellationToken = default);
 
+    Task PushFileAsync(
+        string localPath,
+        string remotePath,
+        CancellationToken cancellationToken = default);
+
+    Task PullFileAsync(
+        string remotePath,
+        string localPath,
+        CancellationToken cancellationToken = default);
+
     Task<string> LogcatAsync(
         int lines,
         CancellationToken cancellationToken = default);

@@ -116,6 +116,10 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_install_apk" => await _tools.InstallAppAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_push_file" => await _tools.PushFileAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_pull_file" => await _tools.PullFileAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_logcat" => await _tools.LogcatAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_screen_record" => await _tools.RecordScreenAsync(arguments, cancellationToken)
@@ -264,6 +268,28 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "path"),
+            CreateTool(
+                "phone_push_file",
+                "Push a local file to an absolute path on the device (adb push).",
+                new JsonObject
+                {
+                    ["localPath"] = StringProperty("Local file to send."),
+                    ["remotePath"] = StringProperty("Absolute destination path on the device."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "localPath",
+                "remotePath"),
+            CreateTool(
+                "phone_pull_file",
+                "Pull a file from an absolute device path to a local file (adb pull).",
+                new JsonObject
+                {
+                    ["remotePath"] = StringProperty("Absolute source path on the device."),
+                    ["localPath"] = StringProperty("Local destination file."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "remotePath",
+                "localPath"),
             CreateTool(
                 "phone_logcat",
                 "Dump the last N lines of the device logcat.",

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Diagnostics;
 using PhoneBridge.Core;
@@ -44,7 +44,7 @@ public sealed class PhoneTools : IDisposable
             await File.WriteAllBytesAsync(filePath, server.GetQrCodePngBytes(), cancellationToken).ConfigureAwait(false);
             _openFile(filePath);
             return ToolResult.Text(
-                $"QR code saved to {filePath} and opened. On your phone, go to Settings → Developer options → Wireless debugging → Pair device with QR code and scan it.");
+                $"QR code saved to {filePath} and opened. On your phone, go to Settings в†’ Developer options в†’ Wireless debugging в†’ Pair device with QR code and scan it.");
         }
         catch
         {
@@ -323,6 +323,41 @@ public sealed class PhoneTools : IDisposable
         var seconds = OptionalInt(arguments, "seconds", 10);
         var path = await _controller.RecordScreenAsync(seconds, cancellationToken).ConfigureAwait(false);
         return ToolResult.Text($"OK: recording saved to {path}");
+    }
+
+    public async Task<ToolResult> PushFileAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var local = RequiredString(arguments, "localPath");
+        var remote = RequiredString(arguments, "remotePath");
+        if (!File.Exists(local))
+        {
+            return ToolResult.Text($"Local file not found: {local}", true);
+        }
+
+        if (!remote.StartsWith("/", StringComparison.Ordinal))
+        {
+            return ToolResult.Text("remotePath must be an absolute device path.", true);
+        }
+
+        await _controller.PushFileAsync(local, remote, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: pushed {local} to {remote}");
+    }
+
+    public async Task<ToolResult> PullFileAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var remote = RequiredString(arguments, "remotePath");
+        var local = RequiredString(arguments, "localPath");
+        if (!remote.StartsWith("/", StringComparison.Ordinal))
+        {
+            return ToolResult.Text("remotePath must be an absolute device path.", true);
+        }
+
+        await _controller.PullFileAsync(remote, local, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: pulled {remote} to {local}");
     }
 
     private static readonly string[] ScrollDirections = ["up", "down", "left", "right"];
