@@ -360,6 +360,53 @@ public sealed class PhoneTools : IDisposable
         return ToolResult.Text($"OK: pulled {remote} to {local}");
     }
 
+    public async Task<ToolResult> AppListAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var apps = await _controller.ListAppsAsync(cancellationToken).ConfigureAwait(false);
+        return apps.Count == 0
+            ? ToolResult.Text("No packages found.")
+            : ToolResult.Text(string.Join("\n", apps));
+    }
+
+    public async Task<ToolResult> ForceStopAppAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var package = RequiredString(arguments, "package");
+        await _controller.ForceStopAppAsync(package, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: force-stopped {package}");
+    }
+
+    public async Task<ToolResult> ClearAppDataAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var package = RequiredString(arguments, "package");
+        await _controller.ClearAppDataAsync(package, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: cleared data of {package}");
+    }
+
+    public async Task<ToolResult> GrantPermissionAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var package = RequiredString(arguments, "package");
+        var permission = RequiredString(arguments, "permission");
+        await _controller.GrantPermissionAsync(package, permission, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: granted {permission} to {package}");
+    }
+
+    public async Task<ToolResult> UninstallAppAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var package = RequiredString(arguments, "package");
+        await _controller.UninstallAppAsync(package, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"OK: uninstalled {package}");
+    }
+
     private static readonly string[] ScrollDirections = ["up", "down", "left", "right"];
 
     public async Task<ToolResult> LongPressAsync(

@@ -120,6 +120,16 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_pull_file" => await _tools.PullFileAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_app_list" => await _tools.AppListAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_app_force_stop" => await _tools.ForceStopAppAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_app_clear_data" => await _tools.ClearAppDataAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_grant_permission" => await _tools.GrantPermissionAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_app_uninstall" => await _tools.UninstallAppAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 "phone_logcat" => await _tools.LogcatAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
                 "phone_screen_record" => await _tools.RecordScreenAsync(arguments, cancellationToken)
@@ -250,6 +260,51 @@ public sealed class McpProtocol
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 },
                 "text"),
+            CreateTool(
+                "phone_app_list",
+                "List installed package names on the device.",
+                new JsonObject
+                {
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
+            CreateTool(
+                "phone_app_force_stop",
+                "Force-stop an installed app (adb shell am force-stop).",
+                new JsonObject
+                {
+                    ["package"] = StringProperty("Package name, e.g. com.android.contacts."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "package"),
+            CreateTool(
+                "phone_app_clear_data",
+                "Clear an app's data and cache (adb shell pm clear).",
+                new JsonObject
+                {
+                    ["package"] = StringProperty("Package name to reset."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "package"),
+            CreateTool(
+                "phone_grant_permission",
+                "Grant a runtime permission to an app (adb shell pm grant).",
+                new JsonObject
+                {
+                    ["package"] = StringProperty("Package name."),
+                    ["permission"] = StringProperty("Permission name, e.g. android.permission.CAMERA."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "package",
+                "permission"),
+            CreateTool(
+                "phone_app_uninstall",
+                "Uninstall an app (adb shell pm uninstall).",
+                new JsonObject
+                {
+                    ["package"] = StringProperty("Package name to remove."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "package"),
             CreateTool(
                 "phone_key",
                 "Send a whitelisted key event: HOME, BACK, ENTER, or APP_SWITCH.",

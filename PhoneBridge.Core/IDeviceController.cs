@@ -77,6 +77,26 @@ public interface IDeviceController
         string localPath,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<string>> ListAppsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task ForceStopAppAsync(
+        string package,
+        CancellationToken cancellationToken = default);
+
+    Task ClearAppDataAsync(
+        string package,
+        CancellationToken cancellationToken = default);
+
+    Task GrantPermissionAsync(
+        string package,
+        string permission,
+        CancellationToken cancellationToken = default);
+
+    Task UninstallAppAsync(
+        string package,
+        CancellationToken cancellationToken = default);
+
     Task<string> LogcatAsync(
         int lines,
         CancellationToken cancellationToken = default);

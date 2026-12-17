@@ -569,6 +569,74 @@ public sealed class AdbDeviceController : IDeviceController
         EnsureSuccess(result, "pull");
     }
 
+    public async Task<IReadOnlyList<string>> ListAppsAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _runner
+            .RunAsync(["shell", "pm", "list", "packages"], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "pm list packages");
+
+        var apps = new List<string>();
+        foreach (var line in result.StdOut.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("package:", StringComparison.Ordinal))
+            {
+                apps.Add(trimmed["package:".Length..]);
+            }
+        }
+
+        return apps;
+    }
+
+    public async Task ForceStopAppAsync(string package, CancellationToken cancellationToken = default)
+    {
+        ValidateShellArgument(package);
+        var result = await _runner
+            .RunAsync(["shell", "am", "force-stop", package], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "am force-stop");
+    }
+
+    public async Task ClearAppDataAsync(string package, CancellationToken cancellationToken = default)
+    {
+        ValidateShellArgument(package);
+        var result = await _runner
+            .RunAsync(["shell", "pm", "clear", package], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "pm clear");
+    }
+
+    public async Task GrantPermissionAsync(string package, string permission, CancellationToken cancellationToken = default)
+    {
+        ValidateShellArgument(package);
+        ValidateShellArgument(permission);
+        var result = await _runner
+            .RunAsync(["shell", "pm", "grant", package, permission], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "pm grant");
+    }
+
+    public async Task UninstallAppAsync(string package, CancellationToken cancellationToken = default)
+    {
+        ValidateShellArgument(package);
+        var result = await _runner
+            .RunAsync(["shell", "pm", "uninstall", package], cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSuccess(result, "pm uninstall");
+    }
+
+    // adb re-interprets shell arguments on the device, so anything passed after
+    // "shell" must not contain shell metacharacters.
+    private static void ValidateShellArgument(string value)
+    {
+        if (value.Length == 0 ||
+            !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_'))
+        {
+            throw new PhoneBridgeException($"Invalid argument for adb shell: '{value}'.");
+        }
+    }
+
     public async Task<string> LogcatAsync(
         int lines,
         CancellationToken cancellationToken = default)
