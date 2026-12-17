@@ -12,7 +12,7 @@ six-digit code as the fallback.
 ## Layout
 
 - `PhoneBridge.Core` - adb, mDNS, pairing, parsers.
-- `PhoneBridge.MCPServer` - MCP server over stdio, 17 tools.
+- `PhoneBridge.MCPServer` - MCP server over stdio, 20 tools.
 
 ## Build and tests
 
@@ -27,7 +27,8 @@ The test project lives outside Git on purpose; run it locally from the source tr
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
 `phone_tap`, `phone_swipe`, `phone_long_press`, `phone_drag`, `phone_scroll`,
 `phone_tap_text`, `phone_wait_for`, `phone_text`, `phone_text_unicode`,
-`phone_key`, `phone_open_app`, `phone_screen`, `phone_ui_tree`.
+`phone_key`, `phone_open_app`, `phone_screen`, `phone_screen_record`,
+`phone_install_apk`, `phone_logcat`, `phone_ui_tree`.
 
 ## For agents
 

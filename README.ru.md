@@ -12,7 +12,7 @@ PhoneBridge управляет Android по ADB: подключается по U
 ## Состав
 
 - `PhoneBridge.Core` - adb, mDNS, сопряжение, парсеры.
-- `PhoneBridge.MCPServer` - MCP-сервер поверх stdio, 17 инструментов.
+- `PhoneBridge.MCPServer` - MCP-сервер поверх stdio, 20 инструментов.
 
 ## Сборка и тесты
 
@@ -27,7 +27,8 @@ dotnet build PhoneBridge.slnx
 `phone_devices`, `phone_device_info`, `phone_pair_qr`, `phone_pair_code`,
 `phone_tap`, `phone_swipe`, `phone_long_press`, `phone_drag`, `phone_scroll`,
 `phone_tap_text`, `phone_wait_for`, `phone_text`, `phone_text_unicode`,
-`phone_key`, `phone_open_app`, `phone_screen`, `phone_ui_tree`.
+`phone_key`, `phone_open_app`, `phone_screen`, `phone_screen_record`,
+`phone_install_apk`, `phone_logcat`, `phone_ui_tree`.
 
 ## Для агентов
 

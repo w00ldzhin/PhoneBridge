@@ -9,8 +9,6 @@ public sealed class PhoneTools : IDisposable
 {
     private static readonly string[] AllowedKeyEvents = ["HOME", "BACK", "ENTER", "APP_SWITCH"];
 
-    public event Action<string>? OnInteraction;
-
     private readonly IDeviceController _controller;
     private readonly Action<string> _openFile;
     private readonly Func<IQrPairingSession> _qrServerFactory;
@@ -163,7 +161,6 @@ public sealed class PhoneTools : IDisposable
         var y = RequiredInt(arguments, "y");
 
         await _controller.TapAsync(serial, x, y, cancellationToken).ConfigureAwait(false);
-        OnInteraction?.Invoke($"{{\"kind\":\"tap\",\"x\":{x},\"y\":{y}}}");
         return ToolResult.Text($"OK: tap {x},{y}");
     }
 
@@ -340,7 +337,6 @@ public sealed class PhoneTools : IDisposable
         var durationMs = OptionalInt(arguments, "durationMs", 1000);
 
         await _controller.SwipeAsync(serial, x, y, x, y, durationMs, cancellationToken).ConfigureAwait(false);
-        OnInteraction?.Invoke($"{{\"kind\":\"tap\",\"x\":{x},\"y\":{y}}}");
         return ToolResult.Text($"OK: long press {x},{y} ({durationMs} ms)");
     }
 

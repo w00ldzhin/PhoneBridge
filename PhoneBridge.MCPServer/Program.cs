@@ -18,8 +18,6 @@ internal static class Program
         var controller = new AdbDeviceController(new AdbProcessRunner(adbPath));
         using var tools = new PhoneTools(controller);
         var protocol = new McpProtocol(tools);
-        var pipe = new InteractionPublisher();
-        tools.OnInteraction += pipe.Publish;
 
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         using var input = new StreamReader(Console.OpenStandardInput(), encoding);
