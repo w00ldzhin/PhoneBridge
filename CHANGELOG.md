@@ -1,5 +1,11 @@
 # Журнал изменений
 
+## Не опубликовано
+
+- Новые инструменты: `phone_push_file`, `phone_pull_file`, `phone_app_list`,
+  `phone_app_force_stop`, `phone_app_clear_data`, `phone_grant_permission`,
+  `phone_app_uninstall`. Пакеты и разрешения валидируются от shell-метасимволов.
+
 ## 1.0.0
 
 - Удалён десктопный клиент `PhoneBridge.Desktop`: PhoneBridge теперь только
