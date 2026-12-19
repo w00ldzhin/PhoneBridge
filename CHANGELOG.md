@@ -5,6 +5,10 @@
 - Новые инструменты: `phone_push_file`, `phone_pull_file`, `phone_app_list`,
   `phone_app_force_stop`, `phone_app_clear_data`, `phone_grant_permission`,
   `phone_app_uninstall`. Пакеты и разрешения валидируются от shell-метасимволов.
+- Blind-режим без скриншотов: `phone_screen_text` (компактная нумерованная
+  текстовая сводка экрана: индекс, класс, подпись, bounds, флаги),
+  `phone_tap_element` (тап по индексу из сводки), `phone_current_app`
+  (приложение на переднем плане). Для моделей без поддержки изображений.
 
 ## 1.0.0
 

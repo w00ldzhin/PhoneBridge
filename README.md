@@ -14,7 +14,7 @@ six-digit code as the fallback.
 ## Layout
 
 - `PhoneBridge.Core` - adb, mDNS, pairing, parsers.
-- `PhoneBridge.MCPServer` - MCP server over stdio, 27 tools.
+- `PhoneBridge.MCPServer` - MCP server over stdio, 30 tools.
 
 ## Build and tests
 
@@ -30,7 +30,8 @@ dotnet build PhoneBridge.slnx
 `phone_key`, `phone_open_app`, `phone_screen`, `phone_screen_record`,
 `phone_install_apk`, `phone_push_file`, `phone_pull_file`, `phone_logcat`,
 `phone_app_list`, `phone_app_force_stop`, `phone_app_clear_data`,
-`phone_grant_permission`, `phone_app_uninstall`, `phone_ui_tree`.
+`phone_grant_permission`, `phone_app_uninstall`, `phone_ui_tree`,
+`phone_screen_text`, `phone_tap_element`, `phone_current_app`.
 
 ## For agents
 
@@ -69,5 +70,10 @@ dotnet publish PhoneBridge.MCPServer -c Release -r win-x64 --self-contained true
 - `phone_key` accepts four keys: HOME, BACK, ENTER, APP_SWITCH.
 - `phone_ui_tree` without a filter returns the whole XML and burns tens of
   thousands of tokens. The `contains` parameter returns compact matching lines.
+- Vision-free operation: `phone_screen_text` returns a compact numbered text
+  summary of the screen and `phone_tap_element` taps by that index, so agents
+  that cannot receive images can still drive the phone. Games and
+  custom-rendered UIs expose almost no accessibility nodes, so they stay
+  invisible in text mode.
 - PowerShell 5.1: set the console to UTF-8 before piping JSON into the server's
   stdin, or Cyrillic in tool arguments turns to garbage.
