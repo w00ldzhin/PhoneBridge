@@ -152,6 +152,12 @@ public sealed class McpProtocol
                     .ConfigureAwait(false),
                 "phone_ui_tree" => await _tools.UiTreeAsync(arguments, cancellationToken)
                     .ConfigureAwait(false),
+                "phone_screen_text" => await _tools.ScreenTextAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_tap_element" => await _tools.TapElementAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
+                "phone_current_app" => await _tools.CurrentAppAsync(arguments, cancellationToken)
+                    .ConfigureAwait(false),
                 _ => throw new PhoneBridgeException($"Unknown tool: {name}")
             };
 
@@ -439,6 +445,30 @@ public sealed class McpProtocol
                 new JsonObject
                 {
                     ["contains"] = StringProperty("Optional case-insensitive substring filter; when set, only matching nodes are returned as compact lines."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
+            CreateTool(
+                "phone_screen_text",
+                "Return a compact numbered text summary of the current screen for agents without vision. Every visible interactive element gets an index, class, label, bounds, and state flags. Use the index with phone_tap_element.",
+                new JsonObject
+                {
+                    ["maxNodes"] = IntegerProperty("Maximum number of elements to list. Default 150."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                }),
+            CreateTool(
+                "phone_tap_element",
+                "Tap the element with the given index from a previous phone_screen_text call.",
+                new JsonObject
+                {
+                    ["index"] = IntegerProperty("Element index as printed by phone_screen_text."),
+                    ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
+                },
+                "index"),
+            CreateTool(
+                "phone_current_app",
+                "Show the package and activity of the app currently in the foreground (dumpsys).",
+                new JsonObject
+                {
                     ["serial"] = StringProperty("Device serial. Optional when exactly one device is connected.")
                 })
         };

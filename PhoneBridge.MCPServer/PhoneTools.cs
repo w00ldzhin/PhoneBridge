@@ -511,6 +511,45 @@ public sealed class PhoneTools : IDisposable
                 : string.Join("\n", lines));
     }
 
+    public async Task<ToolResult> ScreenTextAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var maxNodes = OptionalInt(arguments, "maxNodes", 150);
+        var xml = await _controller.GetUiTreeAsync(serial, cancellationToken).ConfigureAwait(false);
+        var elements = UiTreeParser.ParseElements(xml);
+        return ToolResult.Text(UiTreeParser.RenderScreen(elements, maxNodes));
+    }
+
+    public async Task<ToolResult> TapElementAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var index = RequiredInt(arguments, "index");
+        var xml = await _controller.GetUiTreeAsync(serial, cancellationToken).ConfigureAwait(false);
+        var element = UiTreeParser.ParseElements(xml).FirstOrDefault(e => e.Index == index);
+        if (element is null)
+        {
+            return ToolResult.Text($"No element with index {index} on the current screen.", true);
+        }
+
+        await _controller
+            .TapAsync(serial, element.CenterX, element.CenterY, cancellationToken)
+            .ConfigureAwait(false);
+        return ToolResult.Text($"OK: tapped #{index} at {element.CenterX},{element.CenterY}");
+    }
+
+    public async Task<ToolResult> CurrentAppAsync(
+        JsonElement arguments,
+        CancellationToken cancellationToken)
+    {
+        var serial = OptionalString(arguments, "serial");
+        var focus = await _controller.GetCurrentAppAsync(serial, cancellationToken).ConfigureAwait(false);
+        return ToolResult.Text($"Current app: {focus}");
+    }
+
     private static string StateText(DeviceState state) => state switch
     {
         DeviceState.Device => "device",
