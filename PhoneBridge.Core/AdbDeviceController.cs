@@ -138,6 +138,33 @@ public sealed class AdbDeviceController : IDeviceController
         }
     }
 
+    public async Task<string> GetCurrentAppAsync(
+        string? serial,
+        CancellationToken cancellationToken = default)
+    {
+        var targetSerial = await ResolveSerialAsync(serial, cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(AdbTimeouts.Default);
+
+        var activity = await _runner.RunAsync(
+            ["-s", targetSerial, "shell", "dumpsys", "activity", "activities"],
+            timeout.Token).ConfigureAwait(false);
+        if (activity.IsSuccess && AdbFocusParser.TryParse(activity.StdOut, out var focus))
+        {
+            return focus;
+        }
+
+        var window = await _runner.RunAsync(
+            ["-s", targetSerial, "shell", "dumpsys", "window"],
+            timeout.Token).ConfigureAwait(false);
+        if (window.IsSuccess && AdbFocusParser.TryParse(window.StdOut, out focus))
+        {
+            return focus;
+        }
+
+        return "unknown";
+    }
+
     private async Task RunShellAsync(
         string? serial,
         string action,

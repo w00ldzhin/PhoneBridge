@@ -32,6 +32,10 @@ public interface IDeviceController
         string? serial,
         CancellationToken cancellationToken = default);
 
+    Task<string> GetCurrentAppAsync(
+        string? serial,
+        CancellationToken cancellationToken = default);
+
     Task SendKeyEventAsync(
         string? serial,
         string keyEvent,
